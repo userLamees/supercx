@@ -146,12 +146,14 @@ I18N.add({
     "verify.subEmail": "لعرض بيانات عضويتك نحتاج التحقق من بريدك الإلكتروني",
     "verify.titleEmail": "التحقق من البريد الإلكتروني",
     "verify.channel": "استلام الرمز عبر",
+    "verify.demoNotice": "خدمة إرسال رموز التحقق غير مفعّلة حاليًا. هذه محاكاة فقط، ولن يصلك رمز فعلي.",
     "verify.viaWhatsapp": "واتساب",
     "verify.viaEmail": "البريد الإلكتروني",
     "verify.email": "البريد الإلكتروني",
+    "verify.codeHelpDemo": "في وضع المحاكاة، لن يصلك رمز فعلي.",
     "verify.codeHelpEmail": "أدخل الرمز المكوّن من 4 أرقام المرسل إلى بريدك",
     "verify.badEmail": "أدخل بريدًا إلكترونيًا صحيحًا.",
-    "verify.codeSentDemo": "أرسلنا رمز التحقق إلى \u2066{to}\u2069.",
+    "verify.codeSentDemo": "هذه محاكاة فقط؛ لم يُرسل رمز فعلي إلى \u2066{to}\u2069.",
     "verify.codeSentEmail": "أرسلنا رمزًا إلى \u2066{to}\u2069. صالح لمدة 5 دقائق. تحقق من مجلد الرسائل غير المرغوب فيها إن لم يصلك.",
     "verify.codeSentWhatsapp": "أرسلنا رمزًا عبر واتساب إلى \u2066{to}\u2069. صالح لمدة 5 دقائق.",
     "verify.resendIn": "إعادة الإرسال بعد {s} ث",
@@ -323,12 +325,14 @@ I18N.add({
     "verify.subEmail": "To show your membership details we need to verify your email",
     "verify.titleEmail": "Email verification",
     "verify.channel": "Receive the code by",
+    "verify.demoNotice": "Verification-code delivery is not enabled yet. This is a simulation; you will not receive a real code.",
     "verify.viaWhatsapp": "WhatsApp",
     "verify.viaEmail": "Email",
     "verify.email": "Email",
+    "verify.codeHelpDemo": "In simulation mode, you will not receive a real code.",
     "verify.codeHelpEmail": "Enter the 4-digit code sent to your email",
     "verify.badEmail": "Enter a valid email address.",
-    "verify.codeSentDemo": "We sent a verification code to \u2066{to}\u2069.",
+    "verify.codeSentDemo": "Simulation only; no real code was sent to \u2066{to}\u2069.",
     "verify.codeSentEmail": "We sent a code to \u2066{to}\u2069. It is valid for 5 minutes. Check your spam folder if it doesn't arrive.",
     "verify.codeSentWhatsapp": "We sent a code on WhatsApp to \u2066{to}\u2069. It is valid for 5 minutes.",
     "verify.resendIn": "Resend in {s}s",
@@ -998,6 +1002,7 @@ const sendCodeBtn = document.getElementById("send-code");
 const codeForm = document.getElementById("code-form");
 const codeError = document.getElementById("code-error");
 const codeSent = document.getElementById("code-sent");
+const demoNote = document.getElementById("verify-demo-note");
 const checkBtn = document.getElementById("check-code");
 const cells = [...document.querySelectorAll("#otp input")];
 let channels = { email: false, whatsapp: false, demo: true };
@@ -1020,6 +1025,7 @@ const selectedChannel = () => document.querySelector("input[name=channel]:checke
    the page says plainly that it is a simulation. */
 async function loadChannels() {
   try { channels = await (await fetch("/api/verify/channels")).json(); } catch { /* keep the simulation default */ }
+  demoNote.hidden = !channels.demo;
   const both = channels.demo || (channels.email && channels.whatsapp);
   document.getElementById("channel-switch").hidden = !both;
   if (!both) document.querySelector(`input[name=channel][value=${channels.email ? "email" : "whatsapp"}]`).checked = true;
@@ -1032,7 +1038,8 @@ function applyChannel() {
   document.getElementById("email-group").hidden = !email;
   document.getElementById("verify-title").textContent = t(email ? "verify.titleEmail" : "verify.title");
   document.getElementById("verify-sub").textContent = t(email ? "verify.subEmail" : "verify.sub");
-  document.getElementById("code-help").textContent = t(email ? "verify.codeHelpEmail" : "verify.codeHelp");
+  document.getElementById("code-help").textContent =
+    t(channels.demo ? "verify.codeHelpDemo" : email ? "verify.codeHelpEmail" : "verify.codeHelp");
 }
 document.querySelectorAll("input[name=channel]").forEach((r) => r.addEventListener("change", () => {
   resetCode(); showError(phoneError, null); applyChannel();

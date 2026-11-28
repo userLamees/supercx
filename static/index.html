@@ -70,6 +70,9 @@
             <label><input type="radio" name="channel" value="whatsapp" checked><i data-lucide="message-circle" class="icon icon-sm"></i><span data-i18n="verify.viaWhatsapp">واتساب</span></label>
             <label><input type="radio" name="channel" value="email"><i data-lucide="mail" class="icon icon-sm"></i><span data-i18n="verify.viaEmail">البريد الإلكتروني</span></label>
           </fieldset>
+          <div class="alert" id="verify-demo-note" role="status" aria-live="polite" hidden>
+            <p data-i18n="verify.demoNotice">خدمة إرسال رموز التحقق غير مفعّلة حاليًا. هذه محاكاة فقط، ولن يصلك رمز فعلي.</p>
+          </div>
           <form id="phone-form" class="verify-card" novalidate>
             <div class="field" id="phone-group">
               <label class="label" for="phone" data-i18n="verify.phone">رقم الجوال</label>

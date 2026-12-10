@@ -64,7 +64,13 @@ With a provider configured, the code is real: 4 digits, valid 5 minutes, 5 wrong
 tries, 30 s between sends, at most 3 codes per 15 minutes. Codes and phone numbers
 or emails are stored only as HMAC hashes and deleted after use.
 
-- **Email (SMTP)**, e.g. Gmail: turn on 2-step verification, create an
+- **Email (Brevo API, free: 300 a day)**, recommended because it uses HTTPS and works where a
+  host blocks SMTP ports: create a free account at [brevo.com](https://www.brevo.com), add and
+  verify the sender address (Senders, Domains & Dedicated IPs → Senders; for production,
+  authenticate the association's domain there so mail does not land in spam), create an API key
+  (SMTP & API → API Keys), then set `BREVO_API_KEY=<key>` and `MAIL_FROM=<verified sender>`.
+  `MAIL_FROM_NAME` defaults to «جمعية تجربة العميل». A refused email is logged with Brevo's reason.
+- **Email (SMTP)** instead, e.g. Gmail: turn on 2-step verification, create an
   [app password](https://myaccount.google.com/apppasswords), then set
   `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_USERNAME=<address>`,
   `SMTP_PASSWORD=<app password>`.
@@ -100,7 +106,8 @@ to its path. The association's real member registry is not connected yet.
 | `MEMBERSHIP_CACHE_SECONDS` | `3600` | Tier cache lifetime |
 | `HIGH_FREQUENCY_THRESHOLD` | `10` | Times asked before a question counts as "high frequency" |
 | `FIXTURE_CHECKED_AT` | `2026-11-11` | "Last verified" date shown when the bundled tier copy is used |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_SSL` | *(none)* | Email verification codes. `SMTP_SSL=true` for port 465 |
+| `BREVO_API_KEY`, `MAIL_FROM`, `MAIL_FROM_NAME` | *(none)*, *(none)*, «جمعية تجربة العميل» | Email through Brevo's API (codes, reply notifications, team inbox). Used instead of SMTP when set |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_SSL` | *(none)* | Email through SMTP when no Brevo key is set. `SMTP_SSL=true` for port 465 |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_FROM` | *(none)* | WhatsApp verification codes and reply notifications |
 | `NOTIFY_ON_REPLY` | `true` | Tell the visitor (email/WhatsApp) when the team replies |
 | `PUBLIC_BASE_URL` | address of the staff request | Public address used in the notification link, e.g. `https://supercx.replit.app` |
@@ -112,7 +119,7 @@ to its path. The association's real member registry is not connected yet.
 | `WHATSAPP_ASSISTANT`, `WHATSAPP_SESSION_MINUTES`, `WHATSAPP_MAX_PER_5MIN` | `true`, `30`, `20` | Assistant on WhatsApp (needs the Twilio settings) |
 | `CASE_SYNC` | `demo` | Send requests to the association's system: `off`, `demo`, `webhook` or `email` |
 | `CASE_WEBHOOK_URL`, `CASE_WEBHOOK_SECRET` | *(none)* | Webhook address and HMAC key (`X-SuperCX-Signature`) |
-| `CASE_EMAIL_TO` | *(none)* | Team inbox for `CASE_SYNC=email` (uses the SMTP settings) |
+| `CASE_EMAIL_TO` | *(none)* | Team inbox for `CASE_SYNC=email` (uses the email settings) |
 | `ALERT_CASE_AGE_HOURS` | `48` | Alert when "new" requests wait longer than this |
 | `ALERT_COMPLAINTS_PER_WEEK` | `3` | Alert when this many complaints arrive in 7 days |
 | `REPLY_BUSINESS_DAYS` | `2` | Expected reply time shown to visitors; "reply needed" flag after this (Fri/Sat not counted). Demo assumption |
@@ -148,7 +155,8 @@ app/chatlog.py       chat events and unanswered questions, shared by website and
 app/integrations/    connectors: member registry, requests to the association's system
 app/faq.py           FAQ in the DB (faq_categories/faq_items), seeded once from data/faq.json
 app/verify.py        member lookup (phone or email) + normalization
-app/otp.py           verification codes: email (SMTP) / WhatsApp (Twilio), limits, hashing
+app/otp.py           verification codes: email / WhatsApp (Twilio), limits, hashing
+app/mailer.py        email sending: Brevo API or SMTP
 app/audit.py         staff action log
 app/export.py        CSV exports (UTF-8 BOM, formula-safe)
 app/redact.py        strips emails/phone numbers from summaries
@@ -321,12 +329,12 @@ exports, and kept in the URL hash (`#cases?period=7d`) so it survives a reload.
    and send a reply; the status becomes "تم الرد". New cases past `REPLY_BUSINESS_DAYS` are
    flagged "رد جديد مطلوب".
 4. **Notification** (`app/notify.py`): if the visitor left contact details, they are told a reply
-   is ready, by email (SMTP) or WhatsApp (Twilio), in the case's language. The message holds the
+   is ready, by email (Brevo API or SMTP) or WhatsApp (Twilio), in the case's language. The message holds the
    case number and a link `/?track=CX-…#requests` that opens "تابع طلبك" with the number filled
    in; the visitor still enters the tracking code. The reply text and the tracking code are never
    in the message. Sending runs after the response, so a provider failure never undoes the reply.
    - Without a provider, the message goes to a **demo outbox**: status "تجريبي: لم يُرسل فعليًا",
-     and staff can read the exact text in the case panel. Setting the SMTP or Twilio secrets
+     and staff can read the exact text in the case panel. Setting the email (Brevo or SMTP) or Twilio secrets
      switches to real sending with no code change.
    - Each attempt is a `notifications` row (sent, simulated, failed, skipped), shown in the case
      panel with the masked recipient; "إعادة الإرسال" retries a failure (logged in the history).
@@ -373,10 +381,10 @@ Available helpers: `get_tiers()`, `get_tier(id)`. The UI creates the support cas
 | Registration / renewal | **Link only** | Buttons open `cxa.sa/membership`; no enrollment or payment here (Track 2) |
 | Support cases | **Live in this app** | Stored in this app's database; also sent to the association's system when `CASE_SYNC` is live |
 | Staff reply and tracking | **Live in this app** | Visitors read the reply in "طلباتي" or by tracking code |
-| Reply notifications | **Live when configured** | Email via SMTP, WhatsApp via Twilio; demo outbox (readable by staff) until a provider is set |
+| Reply notifications | **Live when configured** | Email via Brevo API or SMTP, WhatsApp via Twilio; demo outbox (readable by staff) until a provider is set |
 | Reply time ("within two business days") | **Assumption** | `REPLY_BUSINESS_DAYS`, labeled as an estimate until the association confirms it |
 | Unanswered questions, FAQ | **Live in this app** | Database tables; FAQ content itself is demo (marked "تجريبي") until approved |
-| Verification codes (OTP) | **Live when configured** | Email via SMTP, WhatsApp via Twilio; labeled simulation until a provider is set |
+| Verification codes (OTP) | **Live when configured** | Email via Brevo API or SMTP, WhatsApp via Twilio; labeled simulation until a provider is set |
 | Member records (type, expiry) | **Demo, ready for live** | `data/members_demo.json` until `MEMBER_REGISTRY=api` (or `file`) is set |
 | Requests in the association's system | **Demo, ready for live** | Demo outbox until `CASE_SYNC=webhook` or `email` is set |
 | AI answers | **Live with `OPENAI_API_KEY`** | LangGraph agent over the FAQ (Chroma) and live tier data; rule-based fallback without a key |

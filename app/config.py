@@ -52,11 +52,16 @@ SMTP_USERNAME = os.getenv("SMTP_USERNAME", "")
 SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
 SMTP_FROM = os.getenv("SMTP_FROM", "") or SMTP_USERNAME
 SMTP_SSL = os.getenv("SMTP_SSL", "false").lower() == "true"  # true for port 465; otherwise STARTTLS
+# Email through Brevo's HTTPS API (used instead of SMTP when set; works where SMTP ports are blocked).
+BREVO_API_KEY = os.getenv("BREVO_API_KEY", "").strip()
+# Sender of every email (a sender verified in Brevo, or the SMTP account's address).
+MAIL_FROM = os.getenv("MAIL_FROM", "").strip()   # if unset, SMTP_FROM is used
+MAIL_FROM_NAME = os.getenv("MAIL_FROM_NAME", "").strip() or "جمعية تجربة العميل"
 TWILIO_ACCOUNT_SID = os.getenv("TWILIO_ACCOUNT_SID", "")
 TWILIO_AUTH_TOKEN = os.getenv("TWILIO_AUTH_TOKEN", "")
 TWILIO_WHATSAPP_FROM = os.getenv("TWILIO_WHATSAPP_FROM", "")  # e.g. whatsapp:+14155238886
 
-# Notifications to the visitor when the team replies (same SMTP / Twilio settings as above).
+# Notifications to the visitor when the team replies (same email / Twilio settings as above).
 # Without a provider, messages go to a demo outbox that staff can read; nothing is sent.
 NOTIFY_ON_REPLY = os.getenv("NOTIFY_ON_REPLY", "true").lower() == "true"
 # Public address of the app, used in the link inside the message (e.g. https://supercx.replit.app).
@@ -92,7 +97,7 @@ MEMBER_REGISTRY_TOKEN = os.getenv("MEMBER_REGISTRY_TOKEN", "")
 MEMBER_REGISTRY_TIMEOUT = float(os.getenv("MEMBER_REGISTRY_TIMEOUT", "10"))
 
 # Support cases sent on to the association's system: off, demo (kept in an outbox staff can read),
-# webhook (signed JSON POST), or email (to a team inbox, via the SMTP settings above).
+# webhook (signed JSON POST), or email (to a team inbox, via the email settings above).
 CASE_SYNC = os.getenv("CASE_SYNC", "demo").strip().lower()
 CASE_WEBHOOK_URL = os.getenv("CASE_WEBHOOK_URL", "").strip()
 CASE_WEBHOOK_SECRET = os.getenv("CASE_WEBHOOK_SECRET", "")   # HMAC-SHA256 key for X-SuperCX-Signature

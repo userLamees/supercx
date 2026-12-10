@@ -10,7 +10,7 @@ Modes (CASE_SYNC):
                X-SuperCX-Signature: sha256=<hex HMAC-SHA256 of the raw body>
                X-SuperCX-Delivery: <unique id, for de-duplication>
            A 2xx answer counts as delivered; {"external_id": "..."} in the answer is kept.
-- email    a plain-text message to CASE_EMAIL_TO through the SMTP settings
+- email    a plain-text message to CASE_EMAIL_TO through the email settings (Brevo API or SMTP)
 
 Privacy: the request text is already redacted when saved (no phone numbers or emails), the
 contact is included only because the visitor gave it with consent to be contacted, and the
@@ -20,15 +20,13 @@ import hashlib
 import hmac
 import json
 import logging
-import smtplib
 from datetime import datetime, timezone
-from email.message import EmailMessage
 from typing import Optional
 
 import httpx
 from sqlmodel import Session, select
 
-from .. import cases, config, otp
+from .. import cases, config, mailer, otp
 from ..db import CaseSync, SupportCase, engine
 
 log = logging.getLogger(__name__)
@@ -111,16 +109,7 @@ def send_webhook(body: bytes, event: str, delivery_id: str) -> Optional[str]:
 
 
 def send_email(subject: str, text: str) -> None:
-    msg = EmailMessage()
-    msg["Subject"], msg["From"], msg["To"] = subject, config.SMTP_FROM, config.CASE_EMAIL_TO
-    msg.set_content(text)
-    smtp_cls = smtplib.SMTP_SSL if config.SMTP_SSL else smtplib.SMTP
-    with smtp_cls(config.SMTP_HOST, config.SMTP_PORT, timeout=15) as smtp:
-        if not config.SMTP_SSL:
-            smtp.starttls()
-        if config.SMTP_USERNAME:
-            smtp.login(config.SMTP_USERNAME, config.SMTP_PASSWORD)
-        smtp.send_message(msg)
+    mailer.send(config.CASE_EMAIL_TO, subject, text)
 
 
 SENDERS = {"webhook": send_webhook, "email": send_email}

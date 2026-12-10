@@ -6,7 +6,7 @@ short machine-readable detail the dashboard translates. Never returns a secret's
 from sqlalchemy import func
 from sqlmodel import Session, select
 
-from .. import config, otp
+from .. import config, mailer, otp
 from ..db import StaffUser, engine, schema_version
 from ..memberships import data_origin, get_tiers
 from . import case_sync, members
@@ -35,14 +35,15 @@ def report(session: Session) -> list[dict]:
 
     c = case_sync.mode()
     sync_needs = {"webhook": ["CASE_SYNC", "CASE_WEBHOOK_URL", "CASE_WEBHOOK_SECRET"],
-                  "email": ["CASE_SYNC", "CASE_EMAIL_TO", "SMTP_HOST", "SMTP_FROM"]}.get(c, ["CASE_SYNC", "CASE_WEBHOOK_URL", "CASE_WEBHOOK_SECRET"])
+                  "email": ["CASE_SYNC", "CASE_EMAIL_TO", "BREVO_API_KEY", "MAIL_FROM"]}.get(c, ["CASE_SYNC", "CASE_WEBHOOK_URL", "CASE_WEBHOOK_SECRET"])
     items.append(_item("case_sync", "off" if c == "off" else "demo" if c == "demo" else
                        "live" if case_sync.configured() else "missing", sync_needs, c))
 
     email = otp.email_configured()
     items.append(_item("email", "live" if email else "demo",
-                       ["SMTP_HOST", "SMTP_PORT", "SMTP_USERNAME", "SMTP_PASSWORD", "SMTP_FROM"],
-                       "smtp" if email else "simulated"))
+                       ["BREVO_API_KEY", "MAIL_FROM", "MAIL_FROM_NAME"] if mailer.provider() != "smtp" else
+                       ["SMTP_HOST", "SMTP_PORT", "SMTP_USERNAME", "SMTP_PASSWORD", "MAIL_FROM"],
+                       mailer.provider() or "simulated"))
 
     whatsapp = otp.whatsapp_configured()
     items.append(_item("whatsapp", "live" if whatsapp else "demo",

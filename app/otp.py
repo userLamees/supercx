@@ -1,4 +1,4 @@
-"""One-time verification codes by email (SMTP) or WhatsApp (Twilio).
+"""One-time verification codes by email (Brevo API or SMTP, see mailer.py) or WhatsApp (Twilio).
 
 - Neither the code nor the phone/email is stored in plain text (HMAC hashes only).
 - A code expires after CODE_TTL, allows MAX_ATTEMPTS wrong tries, and a target can
@@ -9,14 +9,12 @@
 import hashlib
 import hmac
 import secrets
-import smtplib
 from datetime import datetime, timedelta, timezone
-from email.message import EmailMessage
 
 import httpx
 from sqlmodel import Session, delete, select
 
-from . import config
+from . import config, mailer
 from .db import OtpChallenge
 
 CODE_LENGTH = 4
@@ -49,7 +47,7 @@ def _hash(value: str) -> str:
 
 # ---------- providers ----------
 def email_configured() -> bool:
-    return bool(config.SMTP_HOST and config.SMTP_FROM)
+    return mailer.configured()
 
 
 def whatsapp_configured() -> bool:
@@ -69,16 +67,7 @@ _TEXT = {
 
 def send_email(to: str, code: str, lang: str) -> None:
     subject, body = _TEXT[lang]
-    msg = EmailMessage()
-    msg["Subject"], msg["From"], msg["To"] = subject, config.SMTP_FROM, to
-    msg.set_content(body.format(code=code))
-    smtp_cls = smtplib.SMTP_SSL if config.SMTP_SSL else smtplib.SMTP
-    with smtp_cls(config.SMTP_HOST, config.SMTP_PORT, timeout=15) as smtp:
-        if not config.SMTP_SSL:
-            smtp.starttls()
-        if config.SMTP_USERNAME:
-            smtp.login(config.SMTP_USERNAME, config.SMTP_PASSWORD)
-        smtp.send_message(msg)
+    mailer.send(to, subject, body.format(code=code))
 
 
 def send_whatsapp(to_e164: str, code: str, lang: str) -> None:

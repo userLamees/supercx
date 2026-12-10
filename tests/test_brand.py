@@ -140,20 +140,26 @@ def test_interface_is_light_only():
         assert "prefers-color-scheme" not in text and "data-theme" not in text, p.name
 
 
-def test_v3_tokens_are_defined():
+def test_cxa_tokens_are_defined():
+    """Colours come from the CXA brand (github.com/abdallah-mm/cxa-brand)."""
     tokens = (STATIC / "tokens.css").read_text(encoding="utf-8")
-    for name, value in {"--c-blue": "#3040D0", "--c-blue-bright": "#5A62F5", "--c-blue-soft": "#ECEEFC",
-                        "--c-indigo": "#1A2390", "--c-text": "#14152B", "--c-text-2": "#5B5E73",
-                        "--c-muted": "#8A8DA3", "--c-border": "#E6E8F0", "--c-line": "#EEF0F6",
-                        "--c-surface": "#FAFBFD", "--c-bg": "#FFFFFF"}.items():
+    for name, value in {"--c-blue": "#3D3D96", "--c-blue-soft": "#EDEDF7", "--c-indigo": "#23224E",
+                        "--c-primary-hover": "#32327D", "--c-text": "#1B1A20", "--c-text-2": "#63616E",
+                        "--c-border": "#E4E1DB", "--c-surface": "#FAF8F5", "--c-gold": "#E7D9BE",
+                        "--c-bg": "#FFFFFF"}.items():
         assert re.search(rf"{name}:\s*{value}", tokens), name
+    assert "'Azer'" in tokens and "'IBM Plex Sans'" in tokens
 
 
-def test_pages_load_plex_arabic_and_inter():
+def test_pages_load_plex_fonts_and_the_cxa_logo(client):
     for name in ("index.html", "faq.html", "support.html"):
         html = (STATIC / name).read_text(encoding="utf-8")
-        assert "IBM+Plex+Sans+Arabic:wght@400;500;600;700" in html and "Inter:wght@600;700" in html, name
+        assert "IBM+Plex+Sans+Arabic:wght@400;500;700" in html and "IBM+Plex+Sans:wght@400;500;700" in html, name
+        assert "Inter" not in html, name
         assert "data-brand-logo" in html, name  # one logo component, filled by brand.js
+    assert "/static/brand/cxa-logo-indigo.svg" in (STATIC / "brand.js").read_text(encoding="utf-8")
+    r = client.get("/static/brand/cxa-logo-indigo.svg")
+    assert r.status_code == 200 and "svg" in r.headers["content-type"]
 
 
 def test_avatar_image_is_served(client):

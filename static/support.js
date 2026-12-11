@@ -5,7 +5,6 @@ const PAGE_SIZE = 5;
 I18N.add({
   ar: {
     "page.title": "SuperCX | لوحة الموظف",
-    "dash.org": "جمعية تجربة العميل",
     "dash.navAria": "أقسام لوحة الموظف",
     "dash.unanswered": "الأسئلة غير المجابة",
     "dash.cases": "حالات الدعم",
@@ -318,7 +317,6 @@ I18N.add({
   },
   en: {
     "page.title": "SuperCX | Staff dashboard",
-    "dash.org": "Customer Experience Association",
     "dash.navAria": "Dashboard sections",
     "dash.unanswered": "Unanswered questions",
     "dash.cases": "Support cases",

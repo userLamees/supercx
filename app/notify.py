@@ -1,4 +1,4 @@
-"""Tell the visitor that the team replied to their case, by email (SMTP) or WhatsApp (Twilio).
+"""Tell the visitor that the team replied to their case, by email (Brevo API or SMTP, see mailer.py) or WhatsApp (Twilio).
 
 - The channel follows the contact the visitor gave with consent: an email address or a Saudi mobile.
 - The message carries the case number and a link to "My requests" only. The reply itself stays
@@ -10,16 +10,14 @@
 """
 import json
 import logging
-import smtplib
 from datetime import datetime, timezone
-from email.message import EmailMessage
 from typing import Optional
 from urllib.parse import quote
 
 import httpx
 from sqlmodel import Session, select
 
-from . import config, otp
+from . import config, mailer, otp
 from .cases import case_reference
 from .db import Notification, SupportCase, engine
 from .verify import normalize_email, normalize_phone
@@ -83,16 +81,7 @@ def status_link(base_url: str, ref: str) -> str:
 
 # ---------- senders (tests replace these) ----------
 def send_email(to: str, subject: str, body: str) -> None:
-    msg = EmailMessage()
-    msg["Subject"], msg["From"], msg["To"] = subject, config.SMTP_FROM, to
-    msg.set_content(body)
-    smtp_cls = smtplib.SMTP_SSL if config.SMTP_SSL else smtplib.SMTP
-    with smtp_cls(config.SMTP_HOST, config.SMTP_PORT, timeout=15) as smtp:
-        if not config.SMTP_SSL:
-            smtp.starttls()
-        if config.SMTP_USERNAME:
-            smtp.login(config.SMTP_USERNAME, config.SMTP_PASSWORD)
-        smtp.send_message(msg)
+    mailer.send(to, subject, body)
 
 
 def send_whatsapp(to: str, body: str, ref: str, link: str) -> None:

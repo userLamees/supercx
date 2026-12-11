@@ -40,7 +40,7 @@ python -m app.preflight --secrets
 | الربط | المفاتيح |
 |---|---|
 | المساعد الذكي | `OPENAI_API_KEY` |
-| البريد (رموز التحقق والإشعارات) | `SMTP_HOST`، `SMTP_PORT`، `SMTP_USERNAME`، `SMTP_PASSWORD`، `SMTP_FROM` |
+| البريد (رموز التحقق والإشعارات) | `BREVO_API_KEY` و`MAIL_FROM` (مجاني من brevo.com، ويعمل حتى لو كانت منافذ SMTP مغلقة)؛ أو بدلًا منه `SMTP_HOST`، `SMTP_PORT`، `SMTP_USERNAME`، `SMTP_PASSWORD`، `SMTP_FROM` |
 | واتساب | `TWILIO_ACCOUNT_SID`، `TWILIO_AUTH_TOKEN`، `TWILIO_WHATSAPP_FROM`، `TWILIO_REPLY_TEMPLATE_SID` |
 | سجل الأعضاء | `MEMBER_REGISTRY=api`، `MEMBER_REGISTRY_URL`، `MEMBER_REGISTRY_TOKEN` |
 | إرسال الطلبات لنظام الجمعية | `CASE_SYNC=webhook` مع `CASE_WEBHOOK_URL` و`CASE_WEBHOOK_SECRET`، أو `CASE_SYNC=email` مع `CASE_EMAIL_TO` |

@@ -200,11 +200,12 @@ def test_email_mode_sends_a_readable_message(client, monkeypatch):
     monkeypatch.setattr(config, "SMTP_HOST", "smtp.example.org")
     monkeypatch.setattr(config, "SMTP_FROM", "noreply@example.org")
     mails = []
-    monkeypatch.setitem(case_sync.SENDERS, "email", lambda subject, text: mails.append((subject, text)))
+    monkeypatch.setitem(case_sync.SENDERS, "email", lambda subject, text, html: mails.append((subject, text, html)))
     case = make_case(client, contact="0551234567")
     assert syncs(client, case["id"])[0]["status"] == "sent"
-    subject, text = mails[0]
+    subject, text, html = mails[0]
     assert case["reference"] in subject and "شكوى" in subject and "0551234567" in text
+    assert 'dir="rtl"' in html and "0551234567" in html and "tel:0551234567" in html
 
 
 def test_live_mode_without_settings_falls_back_to_demo(client, monkeypatch):

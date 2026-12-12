@@ -867,6 +867,13 @@ async function route() {
     await Promise.all([loadAlerts(), loadCounts(), LOADERS[view]()]);
     $(stateId).hidden = view !== "overview" ? $(stateId).hidden : true;
     $(tableId).hidden = view === "overview" ? false : $(tableId).hidden;
+    // #cases?case=<id>: the link in the team email opens that request.
+    const linked = view === "cases" && hashParams().get("case");
+    if (linked) {
+      const params = hashParams(); params.delete("case");
+      history.replaceState(null, "", `#cases${params.toString() ? `?${params}` : ""}`);
+      openCase(linked);
+    }
   } catch (e) {
     if (e.message === "auth") return authFailed();
     if (e.message === "pwchange") { me = { ...me, must_change_password: true }; return route(); }

@@ -84,7 +84,7 @@ def test_track_response_has_no_personal_data(client):
     for private in ("visitor@example.com", "طلب اختبار نصه خاص", "ملخص خاص", "سارة"):
         assert private not in text
     assert set(body) == {"reference", "category", "status", "created_at", "updated_at",
-                         "replied_at", "reply", "due_at"}
+                         "replied_at", "reply", "due_at", "rating", "messages", "can_follow_up"}
 
 
 # ---------- Staff reply ----------
@@ -118,9 +118,9 @@ def test_reply_validation_and_missing_case(client):
 
 
 def test_staff_case_detail(client):
-    data = make_case(client, anonymous=False, contact="0551234567")
+    data = make_case(client, anonymous=False, contact="member5@example.com")
     r = client.get(f"/api/support-cases/{data['id']}", headers=STAFF)
-    assert r.status_code == 200 and r.json()["contact"] == "0551234567" and r.json()["overdue"] is False
+    assert r.status_code == 200 and r.json()["contact"] == "member5@example.com" and r.json()["overdue"] is False
 
 
 # ---------- Next-step text per type ----------

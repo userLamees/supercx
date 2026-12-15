@@ -1,4 +1,4 @@
-"""Member registry: after the visitor verifies their phone or email, who are they as a member?
+"""Member registry: after the visitor verifies their email, who are they as a member?
 
 Modes (MEMBER_REGISTRY):
 - demo  data/members_demo.json, simulated members (the default; labeled "demo data" in the UI)
@@ -9,14 +9,14 @@ API contract (what SuperCX sends and expects; `_from_api` is the one place to ad
 
     POST {MEMBER_REGISTRY_URL}
     Authorization: Bearer {MEMBER_REGISTRY_TOKEN}
-    {"phone": "+9665XXXXXXXX"}   or   {"email": "name@example.com"}
+    {"email": "name@example.com"}   ({"phone": "+9665XXXXXXXX"} is still accepted from older callers)
 
     200 {"found": true, "tier_id": "<tier id from the public memberships API>",
          "expires_at": "2027-05-01"}
     200 {"found": false}
 
 Only the tier and expiry come back: SuperCX never stores or shows other member data, and the
-phone or email is not kept after the lookup.
+email is not kept after the lookup.
 """
 import json
 from datetime import date, timedelta

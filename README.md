@@ -53,16 +53,16 @@ action log and "replied by" show who really did it.
 
 ### Demo data (simulated, no real people)
 
-- Verification (simulation mode, when no email/WhatsApp provider is set): mobile
-  `500000001` or email `ambassador@example.com` (Ambassador, 365 days left), mobile
-  `500000002` or `affiliate@example.com` (Affiliate, 21 days left: shows "Renew").
-  Any 4-digit code works. Anything else shows "not registered".
+- Demo member records (`data/members_demo.json`): `ambassador@example.com` (Ambassador,
+  365 days left) and `affiliate@example.com` (Affiliate, 21 days left: shows "Renew").
+  Verification always sends a real code by email, so an email service must be set
+  (see below); without one the verify page says the service is unavailable.
 
-### Real verification codes (email and WhatsApp)
+### Real verification codes (email)
 
 With a provider configured, the code is real: 4 digits, valid 5 minutes, 5 wrong
-tries, 30 s between sends, at most 3 codes per 15 minutes. Codes and phone numbers
-or emails are stored only as HMAC hashes and deleted after use.
+tries, 30 s between sends, at most 3 codes per 15 minutes. Codes and emails
+are stored only as HMAC hashes and deleted after use. Codes go by email only.
 
 - **Email (Brevo API, free: 300 a day)**, recommended because it uses HTTPS and works where a
   host blocks SMTP ports: create a free account at [brevo.com](https://www.brevo.com), add and
@@ -74,15 +74,11 @@ or emails are stored only as HMAC hashes and deleted after use.
   [app password](https://myaccount.google.com/apppasswords), then set
   `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_USERNAME=<address>`,
   `SMTP_PASSWORD=<app password>`.
-- **WhatsApp (Twilio)**: create a Twilio account, open the WhatsApp sandbox
-  (each tester sends the join code to the sandbox number once), then set
-  `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_FROM=whatsapp:+1415…`.
-  Production needs an approved WhatsApp Business sender.
 - Set `OTP_SECRET` to a long random value so pending codes survive restarts.
 
 Membership data after verification still comes from `data/members_demo.json`.
 To try a real code with your own address, copy that file outside the repo, add
-yourself (`phone` as 9 digits `5XXXXXXXX`, and/or `email`), and set `MEMBERS_FILE`
+yourself (`email`), and set `MEMBERS_FILE`
 to its path. The association's real member registry is not connected yet.
 
 - Chat: `http://localhost:8000/` (also `#verify` and `#status` for the membership lookup)
@@ -108,18 +104,17 @@ to its path. The association's real member registry is not connected yet.
 | `FIXTURE_CHECKED_AT` | `2026-11-11` | "Last verified" date shown when the bundled tier copy is used |
 | `BREVO_API_KEY`, `MAIL_FROM`, `MAIL_FROM_NAME` | *(none)*, *(none)*, «جمعية تجربة العميل» | Email through Brevo's API (codes, reply notifications, team inbox). Used instead of SMTP when set |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_SSL` | *(none)* | Email through SMTP when no Brevo key is set. `SMTP_SSL=true` for port 465 |
-| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_FROM` | *(none)* | WhatsApp verification codes and reply notifications |
-| `NOTIFY_ON_REPLY` | `true` | Tell the visitor (email/WhatsApp) when the team replies |
+| `NOTIFY_ON_REPLY` | `true` | Tell the visitor by email when the team replies |
 | `PUBLIC_BASE_URL` | address of the staff request | Public address used in the notification link, e.g. `https://supercx.replit.app` |
-| `TWILIO_REPLY_TEMPLATE_SID` | *(none)* | Meta-approved WhatsApp template (Twilio Content SID; variables 1 = case number, 2 = link). Needed to message outside the 24-hour window |
 | `OTP_SECRET` | random per start | Key for hashing codes and addresses |
 | `MEMBER_REGISTRY` | `demo` (`file` if `MEMBERS_FILE` is set) | Member registry: `demo`, `file` or `api` |
 | `MEMBERS_FILE` | `data/members_demo.json` | Member file for `MEMBER_REGISTRY=file` (same shape as the demo file; `expires_at` or `expires_in_days`) |
 | `MEMBER_REGISTRY_URL`, `MEMBER_REGISTRY_TOKEN`, `MEMBER_REGISTRY_TIMEOUT` | *(none)*, *(none)*, `10` | The association's lookup endpoint for `MEMBER_REGISTRY=api` |
-| `WHATSAPP_ASSISTANT`, `WHATSAPP_SESSION_MINUTES`, `WHATSAPP_MAX_PER_5MIN` | `true`, `30`, `20` | Assistant on WhatsApp (needs the Twilio settings) |
 | `CASE_SYNC` | `demo` | Send requests to the association's system: `off`, `demo`, `webhook` or `email` |
 | `CASE_WEBHOOK_URL`, `CASE_WEBHOOK_SECRET` | *(none)* | Webhook address and HMAC key (`X-SuperCX-Signature`) |
 | `CASE_EMAIL_TO` | *(none)* | Team inbox for `CASE_SYNC=email` (uses the email settings) |
+| `TEAM_ALERT_EMAIL` | `CASE_EMAIL_TO` | Where the daily overdue-requests alert goes |
+| `OVERDUE_DIGEST`, `OVERDUE_DIGEST_HOUR` | `true`, `8` | Daily overdue alert on/off, and the hour it is sent (Riyadh time, Sunday to Thursday) |
 | `ALERT_CASE_AGE_HOURS` | `48` | Alert when "new" requests wait longer than this |
 | `ALERT_COMPLAINTS_PER_WEEK` | `3` | Alert when this many complaints arrive in 7 days |
 | `REPLY_BUSINESS_DAYS` | `2` | Expected reply time shown to visitors; "reply needed" flag after this (Fri/Sat not counted). Demo assumption |
@@ -149,13 +144,12 @@ app/memberships.py   fetch + normalize + cache tiers
 app/db.py            tables (SQLModel) and init_db(): runs the migrations at startup
 migrations/          Alembic migrations (versions/0001_baseline_schema.py, ...)
 app/staff.py         staff accounts: sign-in, sessions, roles
-app/notify.py        reply notifications: email / WhatsApp / demo outbox
-app/whatsapp.py      the assistant on WhatsApp (Twilio webhook and staff simulator)
-app/chatlog.py       chat events and unanswered questions, shared by website and WhatsApp
+app/notify.py        reply notifications: email / demo outbox
+app/chatlog.py       chat events and unanswered questions
 app/integrations/    connectors: member registry, requests to the association's system
 app/faq.py           FAQ in the DB (faq_categories/faq_items), seeded once from data/faq.json
-app/verify.py        member lookup (phone or email) + normalization
-app/otp.py           verification codes: email / WhatsApp (Twilio), limits, hashing
+app/verify.py        member lookup (email) + normalization
+app/otp.py           verification codes by email, limits, hashing
 app/mailer.py        email sending: Brevo API or SMTP
 app/audit.py         staff action log
 app/export.py        CSV exports (UTF-8 BOM, formula-safe)
@@ -165,28 +159,6 @@ static/tokens.css    design tokens (Figma "Screens v2"); styles use variables on
 static/              chat, FAQ and staff dashboard (AR/RTL default, EN toggle)
 tests/               success, error and permission tests
 ```
-
-## Assistant on WhatsApp (idea 39)
-
-The same agent and rules as the website, on the association's WhatsApp number (`app/whatsapp.py`).
-
-- Answers from approved content with the source under each answer; membership questions show the
-  tier cards as text (prices and benefits from the memberships API, matched by `tier_id`).
-- **Personal information only for the number that writes:** WhatsApp has already verified that the
-  sender holds the number, which is what the website's code proves. "حالة عضويتي" shows that
-  number's membership; nobody can ask about another number.
-- **Handing over needs consent:** when the agent can't answer, the visitor replies `1` to send a
-  summary to the team (contact = this number) or `2` to cancel. The case gets a case number and a
-  tracking code (it also works on the website), goes to the association's system, and the reply
-  notification comes back on WhatsApp. "طلباتي" lists this number's requests and team replies.
-- **Privacy:** the number is stored only as a hash; recent turns (redacted) are kept for
-  `WHATSAPP_SESSION_MINUTES` (30) for context, then forgotten. 20 messages per number per 5 minutes.
-- **Demo now:** the staff dashboard has a **واتساب** simulator (`POST /api/whatsapp/simulate`,
-  staff only) that runs the exact same conversation; requests made there are marked demo.
-- **Live:** set the Twilio secrets and, in Twilio, the incoming-message webhook
-  `{PUBLIC_BASE_URL}/api/whatsapp/webhook`. Every request is checked against Twilio's signature
-  (`X-Twilio-Signature`); answers go back as TwiML, split under WhatsApp's length limit.
-- The overview counts website and WhatsApp conversations together (`chat_events.channel`, migration `0003`).
 
 ## Integrations (connectors to the association's systems)
 
@@ -199,7 +171,7 @@ settings it needs (never a secret's value).
 
 ```
 POST {MEMBER_REGISTRY_URL}            Authorization: Bearer {MEMBER_REGISTRY_TOKEN}
-{"phone": "+9665XXXXXXXX"}  or  {"email": "name@example.com"}
+{"email": "name@example.com"}
 → 200 {"found": true, "tier_id": "<id from the public memberships API>", "expires_at": "2027-05-01"}
 → 200 {"found": false}
 ```
@@ -249,10 +221,11 @@ alembic revision --autogenerate -m "add phone to staff_users"
 | `GET /api/unanswered?sort=count\|recent` | support token | Escalated questions grouped by text, with count and last seen |
 | `GET /api/unanswered/stats` | support token | Pending, high-frequency (`HIGH_FREQUENCY_THRESHOLD`, default 10), approved |
 | `POST /api/unanswered/{id}/promote` | support token | Adds the (edited) question + answer + source to the FAQ |
-| `GET /api/verify/channels` | public | Which channels are live (`email`, `whatsapp`) or `demo` |
-| `POST /api/verify/send`, `POST /api/verify/check` | public | `{channel, phone \| email, code}`. Real codes when a provider is set; simulation otherwise |
+| `GET /api/verify/channels` | public | Whether email codes are live (`email`) or `demo` |
+| `POST /api/verify/send`, `POST /api/verify/check` | public | `{email, code}`. Real codes by email; `503 unavailable` when no email provider is set |
 | `GET /api/unanswered/export.csv`, `GET /api/support-cases/export.csv` | support token | CSV export (`?lang=ar\|en`) |
 | `GET/POST /api/staff/faq-items`, `PUT/DELETE /api/staff/faq-items/{id}` | support token | FAQ editor |
+| `POST /api/staff/faq-items/{id}/approve` | support token | Marks initial content as approved by the association (logged) |
 | `GET /api/audit-log` | support token | Who did what and when (name typed at sign-in) |
 | `GET /api/alerts` | support token | Frequent unanswered questions, stale requests, complaint spikes |
 
@@ -329,20 +302,37 @@ exports, and kept in the URL hash (`#cases?period=7d`) so it survives a reload.
    and send a reply; the status becomes "تم الرد". New cases past `REPLY_BUSINESS_DAYS` are
    flagged "رد جديد مطلوب".
 4. **Notification** (`app/notify.py`): if the visitor left contact details, they are told a reply
-   is ready, by email (Brevo API or SMTP) or WhatsApp (Twilio), in the case's language. The message holds the
+   is ready, by email (Brevo API or SMTP), in the case's language. The message holds the
    case number and a link `/?track=CX-…#requests` that opens "تابع طلبك" with the number filled
    in; the visitor still enters the tracking code. The reply text and the tracking code are never
    in the message. Sending runs after the response, so a provider failure never undoes the reply.
    - Without a provider, the message goes to a **demo outbox**: status "تجريبي: لم يُرسل فعليًا",
-     and staff can read the exact text in the case panel. Setting the email (Brevo or SMTP) or Twilio secrets
+     and staff can read the exact text in the case panel. Setting the email (Brevo or SMTP) secrets
      switches to real sending with no code change.
    - Each attempt is a `notifications` row (sent, simulated, failed, skipped), shown in the case
      panel with the masked recipient; "إعادة الإرسال" retries a failure (logged in the history).
+5. **Rating and follow-ups** (`app/followups.py`): under the team's reply in "طلباتي" the visitor
+   answers "هل أفادك الرد؟" (أفادني / لم يفدني, can be changed) and can **add a follow-up** on the
+   same request. A follow-up is redacted like the first question, puts the case back to "new",
+   restarts the expected reply time, shows "متابعة جديدة" in the dashboard and goes to the
+   association's system (`case.follow_up`). One follow-up at a time, at most 5 per case. When the
+   team answers it, the earlier reply stays in the conversation (`case_messages`), the new reply
+   is notified as a new reply, and the rating is cleared. The overview shows **requester
+   satisfaction** (helpful ÷ rated, for the period). Staff names never reach the visitor.
+6. **Daily overdue alert** (`app/digest.py`): every business day at `OVERDUE_DIGEST_HOUR` (Riyadh
+   time) the team gets one email listing the requests past their reply time (case number, type,
+   since when, days late; no request text or contact details), only when there are any. One send
+   per day even across restarts (`staff_digests`); a failed send is retried. The overview shows
+   where it goes and the last run, and admins can send it now.
 
 | Endpoint | Access | Purpose |
 |---|---|---|
 | `POST /api/support-cases` | public | Returns `reference`, `tracking_code` (once), `next_step`, `due_at` |
 | `POST /api/track` | public, attempt-limited | `{reference, code}` → status, dates and reply only. No request text, contact or staff name. Wrong code and unknown case both give 404; too many → 429 |
+| `POST /api/track/rate` | public, attempt-limited | `{reference, code, rating: helpful \| not_helpful}`; 409 `no_reply` before a reply |
+| `POST /api/track/follow-up` | public, attempt-limited | `{reference, code, text}`; 409 `no_reply`, `waiting_for_reply` or `too_many_follow_ups` |
+| `GET /api/staff/digest` | support token | Daily overdue alert: on/ready, hour, masked recipient, overdue now, last runs |
+| `POST /api/staff/digest/send` | admin | Send the overdue alert now; 409 `not_configured` without a recipient or email |
 | `GET /api/support-cases/{id}` | support token | Case details (no tracking hash) |
 | `POST /api/support-cases/{id}/reply` | support token | `{reply}` → saves reply, time and staff name (staff-only), status `replied`, and notifies the visitor |
 | `GET /api/support-cases/{id}/notifications` | support token | Messages for the case, newest first (recipient masked) |
@@ -363,7 +353,7 @@ signature and return a `ChatResponse`:
 | `action` | `answer` / `recommend` / `escalate` | |
 | `sources` | `[{title, url}]` | Required for `answer` and `recommend` |
 | `tier_id` | str or null | Tier `id` from `get_tiers()`. Required for `recommend`. Never a display name |
-| `needs_contact` | bool | `true` on `escalate`, so the UI asks for email/phone |
+| `needs_contact` | bool | `true` on `escalate`, so the UI asks for an email address |
 
 The `action` can also be `verify`: a personal question (own status, expiry, renewal).
 The UI shows the verification button; the agent never receives member data.
@@ -381,10 +371,10 @@ Available helpers: `get_tiers()`, `get_tier(id)`. The UI creates the support cas
 | Registration / renewal | **Link only** | Buttons open `cxa.sa/membership`; no enrollment or payment here (Track 2) |
 | Support cases | **Live in this app** | Stored in this app's database; also sent to the association's system when `CASE_SYNC` is live |
 | Staff reply and tracking | **Live in this app** | Visitors read the reply in "طلباتي" or by tracking code |
-| Reply notifications | **Live when configured** | Email via Brevo API or SMTP, WhatsApp via Twilio; demo outbox (readable by staff) until a provider is set |
+| Reply notifications | **Live when configured** | Email via Brevo API or SMTP; demo outbox (readable by staff) until a provider is set |
 | Reply time ("within two business days") | **Assumption** | `REPLY_BUSINESS_DAYS`, labeled as an estimate until the association confirms it |
 | Unanswered questions, FAQ | **Live in this app** | Database tables; FAQ content itself is demo (marked "تجريبي") until approved |
-| Verification codes (OTP) | **Live when configured** | Email via Brevo API or SMTP, WhatsApp via Twilio; labeled simulation until a provider is set |
+| Verification codes (OTP) | **Live when configured** | Email via Brevo API or SMTP; unavailable (no simulation) until a provider is set |
 | Member records (type, expiry) | **Demo, ready for live** | `data/members_demo.json` until `MEMBER_REGISTRY=api` (or `file`) is set |
 | Requests in the association's system | **Demo, ready for live** | Demo outbox until `CASE_SYNC=webhook` or `email` is set |
 | AI answers | **Live with `OPENAI_API_KEY`** | LangGraph agent over the FAQ (Chroma) and live tier data; rule-based fallback without a key |
@@ -392,8 +382,7 @@ Available helpers: `get_tiers()`, `get_tier(id)`. The UI creates the support cas
 ## Still to do
 
 - From the association: the member registry endpoint and token (`MEMBER_REGISTRY=api`), and where requests should go (a webhook URL, or a team inbox).
-- WhatsApp Business sender approval for production WhatsApp codes.
 - Approved FAQ content and sources from the association; replace the demo answers.
 - Confirm the expected reply time with the association (`REPLY_BUSINESS_DAYS`).
-- Choose the email/WhatsApp provider and get the WhatsApp reply template approved by Meta (notifications run in the demo outbox until then).
+- Set up the email provider (Brevo or SMTP) with the association's sender (notifications run in the demo outbox until then).
 - Sign in with the association's identity provider (SSO), if they have one; today staff accounts live in this app.

@@ -44,7 +44,7 @@ REPLY_BUSINESS_DAYS = int(os.getenv("REPLY_BUSINESS_DAYS", "2"))
 TRACK_MAX_FAILURES_PER_IP = int(os.getenv("TRACK_MAX_FAILURES_PER_IP", "10"))
 TRACK_MAX_FAILURES_PER_CASE = int(os.getenv("TRACK_MAX_FAILURES_PER_CASE", "5"))
 
-# Verification codes (OTP). With no provider configured the app runs a labeled simulation.
+# Verification codes (OTP), sent by email. With no email provider, verification is unavailable.
 OTP_SECRET = os.getenv("OTP_SECRET", "")            # HMAC key for stored hashes; random per process if unset
 SMTP_HOST = os.getenv("SMTP_HOST", "")
 SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
@@ -57,11 +57,8 @@ BREVO_API_KEY = os.getenv("BREVO_API_KEY", "").strip()
 # Sender of every email (a sender verified in Brevo, or the SMTP account's address).
 MAIL_FROM = os.getenv("MAIL_FROM", "").strip()   # if unset, SMTP_FROM is used
 MAIL_FROM_NAME = os.getenv("MAIL_FROM_NAME", "").strip() or "جمعية تجربة العميل"
-TWILIO_ACCOUNT_SID = os.getenv("TWILIO_ACCOUNT_SID", "")
-TWILIO_AUTH_TOKEN = os.getenv("TWILIO_AUTH_TOKEN", "")
-TWILIO_WHATSAPP_FROM = os.getenv("TWILIO_WHATSAPP_FROM", "")  # e.g. whatsapp:+14155238886
 
-# Notifications to the visitor when the team replies (same email / Twilio settings as above).
+# Notifications to the visitor when the team replies (same email settings as above).
 # Without a provider, messages go to a demo outbox that staff can read; nothing is sent.
 NOTIFY_ON_REPLY = os.getenv("NOTIFY_ON_REPLY", "true").lower() == "true"
 # Public address of the app, used in the link inside the message (e.g. https://supercx.replit.app).
@@ -70,9 +67,6 @@ NOTIFY_ON_REPLY = os.getenv("NOTIFY_ON_REPLY", "true").lower() == "true"
 ON_REPLIT = bool(os.getenv("REPL_ID") or os.getenv("REPLIT_DEPLOYMENT"))
 _REPLIT_DOMAIN = (os.getenv("REPLIT_DOMAINS", "").split(",")[0] or os.getenv("REPLIT_DEV_DOMAIN", "")).strip()
 PUBLIC_BASE_URL = (os.getenv("PUBLIC_BASE_URL", "") or (f"https://{_REPLIT_DOMAIN}" if _REPLIT_DOMAIN else "")).rstrip("/")
-# WhatsApp outside the 24-hour window needs a template approved by Meta. Set its Twilio Content SID
-# (variables: 1 = case number, 2 = link); without it a plain message is sent (sandbox / within 24h).
-TWILIO_REPLY_TEMPLATE_SID = os.getenv("TWILIO_REPLY_TEMPLATE_SID", "")
 
 # Staff accounts. The first admin is created at startup from these when no account exists yet.
 STAFF_ADMIN_EMAIL = os.getenv("STAFF_ADMIN_EMAIL", "").strip().lower()
@@ -82,11 +76,6 @@ STAFF_SESSION_HOURS = int(os.getenv("STAFF_SESSION_HOURS", "12"))
 STAFF_MIN_PASSWORD = int(os.getenv("STAFF_MIN_PASSWORD", "10"))
 # SUPPORT_TOKEN still works as an admin key (scripts, first setup). Set to false to allow accounts only.
 ALLOW_SUPPORT_TOKEN = os.getenv("ALLOW_SUPPORT_TOKEN", "true").lower() == "true"
-
-# The assistant on WhatsApp (Twilio webhook: {PUBLIC_BASE_URL}/api/whatsapp/webhook).
-WHATSAPP_ASSISTANT = os.getenv("WHATSAPP_ASSISTANT", "true").lower() == "true"
-WHATSAPP_SESSION_MINUTES = int(os.getenv("WHATSAPP_SESSION_MINUTES", "30"))  # context kept this long
-WHATSAPP_MAX_PER_5MIN = int(os.getenv("WHATSAPP_MAX_PER_5MIN", "20"))        # messages per number
 
 # Member registry used after verification: demo (data/members_demo.json), file (MEMBERS_FILE),
 # or api (the association's lookup endpoint, see app/integrations/members.py for the contract).
@@ -102,6 +91,13 @@ CASE_SYNC = os.getenv("CASE_SYNC", "demo").strip().lower()
 CASE_WEBHOOK_URL = os.getenv("CASE_WEBHOOK_URL", "").strip()
 CASE_WEBHOOK_SECRET = os.getenv("CASE_WEBHOOK_SECRET", "")   # HMAC-SHA256 key for X-SuperCX-Signature
 CASE_EMAIL_TO = os.getenv("CASE_EMAIL_TO", "").strip()
+
+# Daily email to the team listing requests past the expected reply time (business days, Riyadh time).
+# Sent once a day at OVERDUE_DIGEST_HOUR, only when there is something overdue, to TEAM_ALERT_EMAIL
+# (or CASE_EMAIL_TO when unset). Needs the email settings above.
+OVERDUE_DIGEST = os.getenv("OVERDUE_DIGEST", "true").lower() == "true"
+OVERDUE_DIGEST_HOUR = int(os.getenv("OVERDUE_DIGEST_HOUR", "8"))
+TEAM_ALERT_EMAIL = os.getenv("TEAM_ALERT_EMAIL", "").strip()
 
 # AI agent settings
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")

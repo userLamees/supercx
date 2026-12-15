@@ -71,24 +71,6 @@ I18N.add({
     "pw.e.too_simple": "اجمع بين الحروف والأرقام أو الرموز.",
     "pw.e.same_password": "اختر كلمة مختلفة عن الحالية.",
     "pw.e.failed": "تعذّر حفظ كلمة المرور. حاول مرة أخرى.",
-    "wa.nav": "واتساب (محاكاة فقط)",
-    "wa.empty": "ابدأ المحادثة برسالة، أو اختر أحد الاقتراحات أدناه.",
-    "wa.title": "مساعد واتساب — محاكاة فقط",
-    "wa.sub": "هذه محاكاة داخل لوحة الموظف ولا ترسل رسائل واتساب فعلية.",
-    "wa.phone": "رقم المرسل",
-    "wa.newChat": "محادثة جديدة",
-    "wa.org": "جمعية تجربة العميل",
-    "wa.online": "مساعد آلي",
-    "wa.ph": "اكتب رسالة",
-    "wa.send": "إرسال",
-    "wa.typing": "يكتب…",
-    "wa.error": "تعذّر إرسال الرسالة. حاول مرة أخرى.",
-    "wa.badPhone": "اكتب رقم جوال صحيحًا.",
-    "wa.q1": "السلام عليكم",
-    "wa.q2": "ما الفرق بين العضويات؟",
-    "wa.q3": "حالة عضويتي",
-    "wa.q4": "هل يمكن تقسيط الرسوم؟",
-    "wa.q5": "طلباتي",
     "sync.title": "نظام الجمعية",
     "sync.none": "لم يُرسل شيء لنظام الجمعية بعد.",
     "sync.off": "إرسال الطلبات لنظام الجمعية متوقف.",
@@ -206,6 +188,17 @@ I18N.add({
     "detail.replyHelp": "يظهر الرد للمستخدم في «طلباتي» وعند متابعة طلبه برقم الحالة. لا يظهر له اسمك.",
     "detail.send": "إرسال الرد",
     "detail.update": "تحديث الرد",
+    "detail.answerFollowUp": "الرد على المتابعة",
+    "detail.conversation": "المحادثة على الطلب",
+    "detail.member": "صاحب الطلب",
+    "detail.rating": "تقييم صاحب الطلب",
+    "detail.rating.helpful": "أفادني",
+    "detail.rating.not_helpful": "لم يفدني",
+    "detail.rating.none": "لم يقيّم بعد",
+    "dash.followUp": "متابعة جديدة",
+    "dash.followUpHint": "كتب صاحب الطلب متابعة بعد الرد",
+    "action.case.follow_up_reply": "رد على متابعة",
+    "action.digest.send": "أرسل تنبيه الطلبات المتأخرة",
     "detail.sending": "جارٍ الإرسال…",
     "detail.sent": "أُرسل الرد وتغيّرت الحالة إلى «تم الرد».",
     "detail.needReply": "اكتب الرد قبل الإرسال.",
@@ -219,14 +212,13 @@ I18N.add({
     "notify.title": "إشعار المستخدم",
     "notify.none": "يصل الإشعار بعد إرسال الرد إذا ترك المستخدم وسيلة تواصل.",
     "notify.email": "بريد إلكتروني",
-    "notify.whatsapp": "واتساب",
     "notify.s.pending": "قيد الإرسال",
     "notify.s.sent": "أُرسل",
     "notify.s.simulated": "في صندوق الإرسال",
     "notify.s.failed": "تعذّر الإرسال",
     "notify.s.skipped": "لم يُرسل",
     "notify.e.no_contact": "لم يترك المستخدم وسيلة تواصل؛ يقرأ الرد في «طلباتي» أو برقم الحالة.",
-    "notify.e.unsupported_contact": "وسيلة التواصل ليست بريدًا ولا جوالًا سعوديًا.",
+    "notify.e.unsupported_contact": "وسيلة التواصل ليست بريدًا إلكترونيًا، والإشعارات تُرسل بالبريد فقط.",
     "notify.preview": "نص الرسالة",
     "notify.update": "تحديث",
     "notify.resend": "إعادة الإرسال",
@@ -271,7 +263,13 @@ I18N.add({
     "alert.action.cases": "عرض الطلبات",
     "alert.action.complaints": "عرض الشكاوى",
     "dash.faqTitle": "إدارة الأسئلة الشائعة",
-    "dash.faqSub": "التعديلات تظهر فورًا في صفحة الأسئلة الشائعة للزوار.",
+    "dash.faqSub": "التعديلات تظهر فورًا في صفحة الأسئلة الشائعة للزوار، ويعتمد عليها {assistant} في إجاباته مباشرة.",
+    "dash.searchFaq": "ابحث في الأسئلة",
+    "dash.searchCases": "ابحث برقم الحالة أو النص",
+    "dash.searchEmpty": "لا توجد نتائج تطابق البحث.",
+    "faq.approved": "معتمد",
+    "faq.pending": "بانتظار اعتماد الجمعية",
+    "faq.pendingHint": "محتوى أولي لم تعتمده الجمعية بعد.",
     "dash.allSections": "كل الأقسام",
     "dash.viewPublic": "عرض الصفحة العامة",
     "dash.addFaq": "إضافة سؤال",
@@ -280,7 +278,6 @@ I18N.add({
     "dash.faqEmpty": "لا توجد أسئلة في هذا القسم.",
     "dash.edit": "تعديل",
     "dash.delete": "حذف",
-    "faq.approved": "منشور",
     "faq.onlyAr": "عربي فقط",
     "faq.onlyEn": "إنجليزي فقط",
     "audit.by": "{actor} · {when}",
@@ -288,6 +285,10 @@ I18N.add({
     "action.faq.promote": "اعتمده",
     "action.faq.create": "أضافه",
     "action.faq.update": "عدّله",
+    "action.faq.approve": "اعتمده",
+    "faq.approve": "اعتماد",
+    "faq.approved.done": "اعتُمد السؤال ويظهر الآن كإجابة معتمدة.",
+    "faq.approveError": "تعذّر اعتماد السؤال. حاول مرة أخرى.",
     "faqEdit.addTitle": "إضافة سؤال شائع",
     "faqEdit.editTitle": "تعديل سؤال شائع",
     "faqEdit.sub": "اكتب السؤال والإجابة بلغة واحدة على الأقل، وأرفق المصدر.",
@@ -383,24 +384,6 @@ I18N.add({
     "pw.e.too_simple": "Mix letters with digits or symbols.",
     "pw.e.same_password": "Choose a password different from the current one.",
     "pw.e.failed": "Couldn't save the password. Please try again.",
-    "wa.nav": "WhatsApp (simulation only)",
-    "wa.empty": "Start the conversation with a message, or pick a suggestion below.",
-    "wa.title": "WhatsApp assistant — simulation only",
-    "wa.sub": "This is a staff-dashboard simulation; it does not send real WhatsApp messages.",
-    "wa.phone": "Sender number",
-    "wa.newChat": "New chat",
-    "wa.org": "Customer Experience Association",
-    "wa.online": "Automated assistant",
-    "wa.ph": "Type a message",
-    "wa.send": "Send",
-    "wa.typing": "typing…",
-    "wa.error": "Couldn't send the message. Please try again.",
-    "wa.badPhone": "Enter a valid mobile number.",
-    "wa.q1": "Hello",
-    "wa.q2": "What's the difference between the memberships?",
-    "wa.q3": "Membership status",
-    "wa.q4": "Can I pay the fees in installments?",
-    "wa.q5": "My requests",
     "sync.title": "Association system",
     "sync.none": "Nothing sent to the association's system yet.",
     "sync.off": "Sending requests to the association's system is off.",
@@ -518,6 +501,17 @@ I18N.add({
     "detail.replyHelp": "The user sees the reply in My requests and when tracking the case number. Your name isn't shown to them.",
     "detail.send": "Send reply",
     "detail.update": "Update reply",
+    "detail.answerFollowUp": "Answer the follow-up",
+    "detail.conversation": "Conversation on this request",
+    "detail.member": "Requester",
+    "detail.rating": "Requester's rating",
+    "detail.rating.helpful": "Helpful",
+    "detail.rating.not_helpful": "Not helpful",
+    "detail.rating.none": "Not rated yet",
+    "dash.followUp": "New follow-up",
+    "dash.followUpHint": "The requester wrote again after the reply",
+    "action.case.follow_up_reply": "Answered a follow-up",
+    "action.digest.send": "Sent the overdue-requests alert",
     "detail.sending": "Sending…",
     "detail.sent": "Reply sent. The status changed to Replied.",
     "detail.needReply": "Write the reply before sending.",
@@ -531,14 +525,13 @@ I18N.add({
     "notify.title": "User notification",
     "notify.none": "Sent after you reply, if the user left contact details.",
     "notify.email": "Email",
-    "notify.whatsapp": "WhatsApp",
     "notify.s.pending": "Sending",
     "notify.s.sent": "Sent",
     "notify.s.simulated": "In the outbox",
     "notify.s.failed": "Failed",
     "notify.s.skipped": "Not sent",
     "notify.e.no_contact": "The user left no contact details; they read the reply in My requests or by case number.",
-    "notify.e.unsupported_contact": "The contact is neither an email nor a Saudi mobile number.",
+    "notify.e.unsupported_contact": "The contact isn't an email address; notifications go by email only.",
     "notify.preview": "Message text",
     "notify.update": "Update",
     "notify.resend": "Send again",
@@ -583,7 +576,13 @@ I18N.add({
     "alert.action.cases": "View requests",
     "alert.action.complaints": "View complaints",
     "dash.faqTitle": "Manage FAQ",
-    "dash.faqSub": "Changes appear immediately on the public FAQ page.",
+    "dash.faqSub": "Changes appear immediately on the public FAQ page, and {assistant} uses them in its answers right away.",
+    "dash.searchFaq": "Search questions",
+    "dash.searchCases": "Search by case number or text",
+    "dash.searchEmpty": "No results match your search.",
+    "faq.approved": "Approved",
+    "faq.pending": "Awaiting the association's approval",
+    "faq.pendingHint": "Initial content the association hasn't approved yet.",
     "dash.allSections": "All sections",
     "dash.viewPublic": "View public page",
     "dash.addFaq": "Add question",
@@ -592,7 +591,6 @@ I18N.add({
     "dash.faqEmpty": "No questions in this section.",
     "dash.edit": "Edit",
     "dash.delete": "Delete",
-    "faq.approved": "Published",
     "faq.onlyAr": "Arabic only",
     "faq.onlyEn": "English only",
     "audit.by": "{actor} · {when}",
@@ -600,6 +598,10 @@ I18N.add({
     "action.faq.promote": "Approved by",
     "action.faq.create": "Added by",
     "action.faq.update": "Edited by",
+    "action.faq.approve": "Approved by",
+    "faq.approve": "Approve",
+    "faq.approved.done": "Approved. It now shows as an approved answer.",
+    "faq.approveError": "Couldn't approve the question. Please try again.",
     "faqEdit.addTitle": "Add FAQ entry",
     "faqEdit.editTitle": "Edit FAQ entry",
     "faqEdit.sub": "Write the question and answer in at least one language, and add the source.",
@@ -711,7 +713,7 @@ function relative(iso) {
 const ref = (id) => `CX-${id.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
 
 /* ---------- Views ---------- */
-const VIEWS = ["overview", "cases", "unanswered", "faq", "whatsapp", "team"];
+const VIEWS = ["overview", "cases", "unanswered", "faq", "team"];
 const PERIOD_VIEWS = ["overview", "cases", "unanswered"];
 function currentView() { const v = location.hash.slice(1).split("?")[0]; return VIEWS.includes(v) ? v : "overview"; }
 const hashParams = () => new URLSearchParams(location.hash.split("?")[1] || "");
@@ -837,11 +839,9 @@ function show(view) {
 }
 
 const STATE = { overview: ["overview-state", "overview-body"], unanswered: ["unanswered-state", "unanswered-table"],
-                cases: ["cases-state", "cases-table"], faq: ["faq-state", "faq-table"], team: ["team-state", "team-table"],
-                whatsapp: ["whatsapp-state", "whatsapp-body"] };
+                cases: ["cases-state", "cases-table"], faq: ["faq-state", "faq-table"], team: ["team-state", "team-table"] };
 const LOADERS = { overview: () => Overview.load(periodQuery("overview")), unanswered: () => loadUnanswered(),
-                  cases: () => loadCases(), faq: () => loadFaq(), team: () => loadTeam(),
-                  whatsapp: () => loadWhatsApp() };
+                  cases: () => loadCases(), faq: () => loadFaq(), team: () => loadTeam() };
 async function route() {
   let view = currentView();
   if (!isAuthed()) { show(view); syncPeriodBar(view); $("login-email").focus(); return; }
@@ -1057,7 +1057,7 @@ async function loadCases() {
   $("cases-rows").replaceChildren(...cases.map((c) => h("tr", { class: c.overdue ? "overdue" : null },
     h("td", { class: "q", dir: "ltr" }, h("span", { class: "tag-row" }, ref(c.id),
       c.overdue ? h("span", { class: "tag tag-overdue", title: t("dash.overdueHint"), dir: "auto" }, ic("clock-alert", "icon-sm"), t("dash.overdue")) : null,
-      null)),
+      c.follow_up_pending ? h("span", { class: "tag tag-followup", title: t("dash.followUpHint"), dir: "auto" }, ic("message-square-plus", "icon-sm"), t("dash.followUp")) : null)),
     h("td", { "data-label": t("dash.colDate"), class: "muted" }, relative(c.created_at)),
     h("td", { "data-label": t("dash.colType") }, h("span", { class: `tag cat-${c.category || "inquiry"}` }, t(`cat.${c.category || "inquiry"}`))),
     h("td", { "data-label": t("dash.colQuestion"), dir: "auto" }, c.question,
@@ -1071,11 +1071,42 @@ async function loadCases() {
   $("cases-table").hidden = cases.length === 0;
   $("cases-state").hidden = cases.length > 0;
   $("cases-state").textContent = t(filtered ? "dash.casesFilteredEmpty" : periodQuery("cases") ? "dash.casesEmptyPeriod" : "dash.casesEmpty");
+  if (cases.length) searchCases();
 }
+
+/* Search within the loaded cases (case number, question or summary), without another request. */
+function searchCases() {
+  const q = $("cases-search").value.trim().toLowerCase();
+  const rows = [...$("cases-rows").children];
+  let shown = 0;
+  rows.forEach((tr) => { const hit = !q || tr.textContent.toLowerCase().includes(q); tr.hidden = !hit; if (hit) shown += 1; });
+  if (!rows.length) return;
+  $("cases-table").hidden = shown === 0;
+  $("cases-state").hidden = shown > 0;
+  if (!shown) $("cases-state").textContent = t("dash.searchEmpty");
+}
+$("cases-search").addEventListener("input", searchCases);
 
 /* ---------- Case details + reply to the user ---------- */
 let casesById = {};
 let openCaseId = null;
+const replyLabel = (c) => (c.follow_up_pending ? "detail.answerFollowUp" : c.reply ? "detail.update" : "detail.send");
+
+/* The reply and the requester's follow-ups, oldest first (earlier replies come in c.messages). */
+function conversationBlock(c) {
+  const items = (c.messages || []).map((m) => ({ ...m }));
+  if (c.reply) items.push({ author: "team", text: c.reply, created_at: c.replied_at, staff_name: c.replied_by });
+  if (!items.length) return null;
+  items.sort((a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0));
+  const title = (c.messages || []).length ? t("detail.conversation") : t("detail.lastReply");
+  return h("section", { class: "detail-block" }, h("h3", {}, title),
+    ...items.map((m) => h("div", { class: m.author === "team" ? "team-reply" : "member-note" },
+      h("span", { class: "caption" }, m.author === "team"
+        ? t("detail.replyBy", { actor: m.staff_name || t("audit.unknown"), when: relative(m.created_at) })
+        : `${t("detail.member")} · ${relative(m.created_at)}`),
+      h("p", { dir: "auto" }, m.text))));
+}
+
 async function openCase(id) {
   if (!Object.keys(tierNames).length) {
     fetch("/api/memberships").then((r) => r.json())
@@ -1091,8 +1122,9 @@ async function openCase(id) {
   openCaseId = id;
   $("cd-ref").textContent = c.reference;
   $("cd-error").hidden = true;
-  $("cd-text").value = c.reply || "";
-  $("cd-send").textContent = t(c.reply ? "detail.update" : "detail.send");
+  // A follow-up waits for a new reply; otherwise the form edits the current one.
+  $("cd-text").value = c.follow_up_pending ? "" : c.reply || "";
+  $("cd-send").textContent = t(replyLabel(c));
   renderCase(c, null);
   if (!$("case-detail").open) $("case-detail").showModal();
   $("cd-text").focus();
@@ -1149,62 +1181,7 @@ async function resendSync(id, btn) {
   }
 }
 
-/* ---------- WhatsApp simulator: same conversation as the real number, without Twilio ---------- */
-let waStarted = false;
-function waEmpty() {
-  $("wa-log").replaceChildren(h("p", { class: "wa-empty" }, t("wa.empty")));
-}
-function waBubble(text, who) {
-  $("wa-log").querySelector(".wa-empty")?.remove();
-  const el = h("div", { class: `wa-msg wa-${who}`, dir: "auto" });
-  // WhatsApp *bold*: shown as bold here too; everything else is plain text.
-  text.split(/(\*[^*\n]+\*)/).forEach((part) => {
-    if (/^\*[^*\n]+\*$/.test(part)) el.append(h("strong", {}, part.slice(1, -1)));
-    else el.append(part);
-  });
-  $("wa-log").append(el);
-  $("wa-log").scrollTop = $("wa-log").scrollHeight;
-  return el;
-}
-async function waSend(text) {
-  text = text.trim();
-  const phone = $("wa-phone").value.trim();
-  if (!text) return;
-  if (!/^[+\d\s-]{9,16}$/.test(phone)) { toast(t("wa.badPhone")); $("wa-phone").focus(); return; }
-  waBubble(text, "me");
-  $("wa-input").value = "";
-  const typing = waBubble(t("wa.typing"), "typing");
-  try {
-    const data = await api("/api/whatsapp/simulate", { method: "POST", body: JSON.stringify({ phone, text }) });
-    typing.remove();
-    data.messages.forEach((m) => waBubble(m, "bot"));
-  } catch (err) {
-    typing.remove();
-    if (err.message === "auth") return authFailed();
-    toast(t(isOffline(err) ? "dash.offline" : "wa.error"));
-  }
-  $("wa-input").focus();
-}
-function waQuick() {
-  $("wa-quick").replaceChildren(...["wa.q1", "wa.q2", "wa.q3", "wa.q4", "wa.q5", "1", "2"].map((k) =>
-    h("button", { class: "pill", type: "button", onclick: () => waSend(k.startsWith("wa.") ? t(k) : k) }, k.startsWith("wa.") ? t(k) : k)));
-}
-async function loadWhatsApp() {
-  if (!$("wa-avatar").firstChild) $("wa-avatar").append(Brand.avatar("sm"));
-  if (!$("wa-log").children.length) waEmpty();
-  waQuick();
-  $("whatsapp-body").hidden = false;
-  $("whatsapp-state").hidden = true;
-  if (!waStarted) { waStarted = true; $("wa-input").focus(); }
-}
-$("wa-form").addEventListener("submit", (e) => { e.preventDefault(); waSend($("wa-input").value); });
-$("wa-number-form").addEventListener("submit", (e) => {
-  e.preventDefault();
-  waEmpty();
-  $("wa-input").focus();
-});
-
-/* The message to the user about the reply: email, WhatsApp, or the demo outbox. */
+/* The message to the user about the reply: by email, or the demo outbox. */
 const caseNotes = {};
 const NOTE_TAG = { sent: "badge-success", simulated: "tag-demo", failed: "badge-danger", skipped: "req-status", pending: "req-new" };
 function notificationBlock(c) {
@@ -1217,8 +1194,9 @@ function notificationBlock(c) {
   const items = notes.map((n, i) => h("li", { class: "notify-item" },
     h("div", { class: "notify-row" },
       h("span", { class: "notify-chan" },
-        ic(n.channel === "whatsapp" ? "message-circle" : n.channel === "email" ? "mail" : "bell-off", "icon-sm"),
-        n.channel === "none" ? t("notify.s.skipped") : t(`notify.${n.channel}`),
+        ic(n.channel === "email" ? "mail" : "bell-off", "icon-sm"),
+        // Older rows may name a channel that no longer exists: shown as stored.
+        n.channel === "email" ? t("notify.email") : n.channel === "none" ? t("notify.s.skipped") : n.channel,
         n.recipient ? h("span", { class: "muted", dir: "ltr" }, n.recipient) : null,
         n.kind === "case.reply_update" ? h("span", { class: "muted" }, `· ${t("notify.update")}`) : null),
       h("span", { class: `tag ${NOTE_TAG[n.status] || ""}` }, t(`notify.s.${n.status}`))),
@@ -1259,6 +1237,8 @@ function renderCase(c, log) {
         h("span", { class: "muted" }, relative(e.at)))),
       h("li", {}, h("span", {}, t("detail.logReceived")), h("span", { class: "muted" }, relative(c.created_at))));
   if (Array.isArray(log)) history.prepend(history.lastChild); // oldest first: received, then actions
+  // The reply form sits between what the visitor wrote and the case history, so staff reply
+  // without scrolling past notifications and logs.
   $("cd-body").replaceChildren(...[
     h("dl", { class: "detail-grid" },
       fact(t("detail.type"), h("span", { class: `tag cat-${cat}` }, t(`cat.${cat}`))),
@@ -1268,13 +1248,16 @@ function renderCase(c, log) {
       fact(t("detail.due"), relative(c.due_at)),
       fact(t("detail.contact"), c.contact || t("dash.noContact"), { dir: "auto" }),
       fact(t("detail.tier"), tierNames[c.tier_id]?.[I18N.lang] || "—"),
-      fact(t("detail.lang"), t(`detail.lang.${c.language}`))),
+      fact(t("detail.lang"), t(`detail.lang.${c.language}`)),
+      c.reply ? fact(t("detail.rating"), c.rating
+        ? h("span", { class: `tag ${c.rating === "helpful" ? "badge-success" : "badge-danger"}` }, t(`detail.rating.${c.rating}`))
+        : h("span", { class: "muted" }, t("detail.rating.none"))) : null),
     h("section", { class: "detail-block" }, h("h3", {}, t("detail.text")), h("p", { dir: "auto" }, c.question)),
     c.summary && c.summary !== c.question
       ? h("section", { class: "detail-block" }, h("h3", {}, t("detail.summary")), h("p", { dir: "auto" }, c.summary)) : null,
-    c.reply ? h("section", { class: "detail-block team-reply" }, h("h3", {}, t("detail.lastReply")),
-      h("p", { dir: "auto" }, c.reply),
-      h("span", { class: "caption" }, t("detail.replyBy", { actor: c.replied_by || t("audit.unknown"), when: relative(c.replied_at) }))) : null,
+    conversationBlock(c),
+  ].filter(Boolean));
+  $("cd-more").replaceChildren(...[
     notificationBlock(c),
     syncBlock(c),
     h("section", { class: "detail-block" }, h("h3", {}, t("detail.log")), history)].filter(Boolean));
@@ -1302,7 +1285,7 @@ $("cd-reply").addEventListener("submit", async (e) => {
     formError("cd-error", isOffline(err) ? "detail.offline" : "detail.error");
   } finally {
     btn.disabled = false;
-    btn.textContent = t(casesById[id]?.reply ? "detail.update" : "detail.send");
+    btn.textContent = t(replyLabel(casesById[id] || {}));
   }
 });
 $("case-detail").addEventListener("close", () => { openCaseId = null; });
@@ -1330,26 +1313,47 @@ function renderFaq() {
   const section = $("faq-filter").value;
   const titles = Object.fromEntries(categories.map((c) => [c.id, c.title[I18N.lang]]));
   const order = Object.fromEntries(categories.map((c, i) => [c.id, i]));
+  const q = $("faq-search").value.trim().toLowerCase();
   const rows = faqItems.filter((it) => !section || it.category_id === section)
+    .filter((it) => !q || [it.question_ar, it.question_en, it.answer_ar, it.answer_en].some((v) => (v || "").toLowerCase().includes(q)))
     .sort((a, b) => order[a.category_id] - order[b.category_id]);
   $("faq-rows").replaceChildren(...rows.map((it) => {
-    const q = I18N.lang === "en" ? (it.question_en || it.question_ar) : (it.question_ar || it.question_en);
+    const question = I18N.lang === "en" ? (it.question_en || it.question_ar) : (it.question_ar || it.question_en);
     const only = !it.question_en ? "faq.onlyAr" : !it.question_ar ? "faq.onlyEn" : null;
     return h("tr", {},
-      h("td", { class: "q" }, h("span", { dir: "auto" }, q),
-        only ? h("span", { class: "case-summary" }, h("span", { class: "tag" }, t(only))) : null),
+      h("td", { class: "q" }, h("span", { dir: "auto" }, question),
+        h("span", { class: "case-summary tag-row" },
+          it.demo ? h("span", { class: "tag tag-pending", title: t("faq.pendingHint") }, t("faq.pending"))
+            : h("span", { class: "tag badge-success" }, t("faq.approved")),
+          only ? h("span", { class: "tag" }, t(only)) : null)),
       h("td", { "data-label": t("modal.category") }, titles[it.category_id] || it.category_id),
       h("td", { "data-label": t("dash.colLastChange") }, lastChange(it)),
       h("td", { class: "act" }, h("span", { class: "row-actions" },
+        it.demo ? h("button", { class: "btn btn-sm btn-primary", type: "button", onclick: (e) => approveFaq(it, e.currentTarget) }, ic("badge-check", "icon-sm"), t("faq.approve")) : null,
         h("button", { class: "btn btn-sm btn-secondary", type: "button", onclick: () => openFaqEdit(it) }, ic("pencil", "icon-sm"), t("dash.edit")),
         h("button", { class: "btn btn-sm btn-danger-text", type: "button", onclick: () => openFaqDelete(it) }, ic("trash-2", "icon-sm"), t("dash.delete")))));
   }));
   $("faq-table").hidden = rows.length === 0;
   $("faq-state").hidden = rows.length > 0;
-  $("faq-state").textContent = t("dash.faqEmpty");
+  $("faq-state").textContent = t(q ? "dash.searchEmpty" : "dash.faqEmpty");
   I18N.icons();
 }
 $("faq-filter").addEventListener("change", renderFaq);
+
+/* Initial content becomes an approved answer once a staff member approves it (logged with their name). */
+async function approveFaq(item, btn) {
+  btn.disabled = true;
+  try {
+    await api(`/api/staff/faq-items/${encodeURIComponent(item.id)}/approve`, { method: "POST" });
+    toast(t("faq.approved.done"));
+    await loadFaq();
+  } catch (err) {
+    if (err.message === "auth") return authFailed();
+    btn.disabled = false;
+    toast(t(isOffline(err) ? "dash.offline" : "faq.approveError"));
+  }
+}
+$("faq-search").addEventListener("input", renderFaq);
 
 const FIELDS = { "f-question-ar": "question_ar", "f-answer-ar": "answer_ar", "f-question-en": "question_en",
                  "f-answer-en": "answer_en", "f-source": "source_title", "f-source-en": "source_title_en", "f-url": "source_url" };

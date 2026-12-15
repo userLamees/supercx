@@ -65,7 +65,7 @@ def target() -> str:
     return m if m in ("webhook", "email") and configured() else "demo"
 
 
-def payload(case: SupportCase, event: str) -> dict:
+def payload(case: SupportCase, event: str, follow_up: Optional[str] = None) -> dict:
     status = case.status.value if hasattr(case.status, "value") else str(case.status)
     data = {
         "event": event,
@@ -81,12 +81,15 @@ def payload(case: SupportCase, event: str) -> dict:
             "tier_id": case.tier_id,
             "created_at": _iso(case.created_at),
             "updated_at": _iso(case.updated_at),
-            "due_at": _iso(cases.due_at(case.created_at)),
+            "due_at": _iso(cases.due_at(case.awaiting_since or case.created_at)),
         },
     }
     if event == "case.replied":
         data["case"]["reply"] = case.reply
         data["case"]["replied_at"] = _iso(case.replied_at)
+    if event == "case.follow_up":  # the visitor wrote back after the reply (redacted when saved)
+        data["case"]["reply"] = case.reply
+        data["case"]["follow_up"] = follow_up
     return data
 
 
@@ -114,13 +117,13 @@ SENDERS = {"webhook": send_webhook, "email": send_email}
 
 
 # ---------- queue and deliver ----------
-def queue(session: Session, case: SupportCase, event: str) -> Optional[CaseSync]:
+def queue(session: Session, case: SupportCase, event: str, follow_up: Optional[str] = None) -> Optional[CaseSync]:
     """Adds a CaseSync for the event (not committed). None when syncing is off."""
     if mode() == "off":
         return None
     where = target()
     row = CaseSync(case_id=case.id, event=event, target=where, demo=where == "demo",
-                   payload=json.dumps(payload(case, event), ensure_ascii=False))
+                   payload=json.dumps(payload(case, event, follow_up), ensure_ascii=False))
     session.add(row)
     return row
 

@@ -1,4 +1,4 @@
-"""What the assistant did, for the staff dashboard; shared by the website chat and WhatsApp.
+"""What the assistant did in the website chat, for the staff dashboard.
 Never stores the message text, except unanswered questions (redacted) for the FAQ learning list."""
 from datetime import datetime, timezone
 

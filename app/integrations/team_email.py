@@ -18,7 +18,8 @@ CATEGORY = {"unanswered": "سؤال غير مجاب", "inquiry": "استفسار
             "suggestion": "مقترح", "service": "طلب خدمة"}
 STATUS = {"new": "جديد", "in_progress": "قيد المعالجة", "replied": "تم الرد", "closed": "مغلق"}
 LANGUAGE = {"ar": "العربية", "en": "الإنجليزية"}
-EVENT = {"case.created": "طلب جديد", "case.replied": "تم الرد على طلب", "case.status": "تغيّرت حالة طلب"}
+EVENT = {"case.created": "طلب جديد", "case.replied": "تم الرد على طلب", "case.status": "تغيّرت حالة طلب",
+         "case.follow_up": "متابعة من صاحب الطلب"}
 MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر",
           "أكتوبر", "نوفمبر", "ديسمبر"]
 
@@ -65,6 +66,8 @@ def build(data: dict) -> tuple[str, str, str]:
         blocks.append(("الملخص", c["summary"]))
     if c.get("reply"):
         blocks.append(("رد الفريق", c["reply"]))
+    if c.get("follow_up"):
+        blocks.append(("متابعة صاحب الطلب", c["follow_up"]))
 
     # ---------- plain text ----------
     text = [f"{event}: {c['reference']}", ""]

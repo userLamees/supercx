@@ -1,4 +1,4 @@
-"""Endpoints added for the v2 design: FAQ, unanswered questions, phone verification."""
+"""Endpoints added for the v2 design: FAQ, unanswered questions, email verification."""
 from app.agent import TIER_AFFILIATE, TIER_AMBASSADOR
 from app.redact import redact
 
@@ -65,24 +65,24 @@ def test_promote_rejects_unknown_category_and_question(client):
     assert client.post("/api/unanswered/missing/promote", json=body, headers=AUTH).status_code == 404
 
 
-# Phone verification (simulated)
-def test_verify_send_validates_saudi_mobile(client):
-    assert client.post("/api/verify/send", json={"phone": "0500000001"}).json()["demo"] is True
-    assert client.post("/api/verify/send", json={"phone": "123456789"}).status_code == 422
+# Email verification (a real code; the email service is captured in tests)
+def test_verify_send_validates_email(client, email_otp):
+    assert client.post("/api/verify/send", json={"email": "ambassador@example.com"}).json()["sent"] is True
+    assert client.post("/api/verify/send", json={"email": "not-an-email"}).status_code == 422
 
 
-def test_verify_check_returns_membership_by_tier_id(client):
-    r = client.post("/api/verify/check", json={"phone": "+966500000001", "code": "1234"}).json()
+def test_verify_check_returns_membership_by_tier_id(client, verify):
+    r = verify("Ambassador@Example.com").json()
     assert r["registered"] and r["tier_id"] == TIER_AMBASSADOR and r["can_renew"] is False
-    r = client.post("/api/verify/check", json={"phone": "0500000002", "code": "٩٨٧٦"}).json()
+    r = verify("affiliate@example.com", arabic_digits=True).json()
     assert r["tier_id"] == TIER_AFFILIATE and r["days_remaining"] <= 30 and r["can_renew"] is True
 
 
-def test_verify_check_unknown_number_and_bad_code(client):
-    assert client.post("/api/verify/check", json={"phone": "0599999999", "code": "0000"}).json() == {
+def test_verify_check_unknown_number_and_bad_code(client, verify):
+    assert verify("stranger@example.com").json() == {
         "registered": False, "demo": True, "tier_id": None, "tier_name": None, "active": None,
         "expires_at": None, "days_remaining": None, "period_days": None, "can_renew": None, "source": None}
-    assert client.post("/api/verify/check", json={"phone": "0500000001", "code": "12"}).status_code == 422
+    assert client.post("/api/verify/check", json={"email": "ambassador@example.com", "code": "12"}).status_code == 422
 
 
 # ---- Workshop requirements: server-side token on every staff endpoint ----
@@ -135,11 +135,10 @@ def test_unanswered_questions_are_stored_in_database(client):
 
 
 # ---- Phone numbers are not stored ----
-def test_phone_numbers_are_not_stored(client):
+def test_phone_numbers_are_not_stored(client, verify):
     from sqlmodel import Session, select
     from app.db import SupportCase, UnansweredQuestion, engine
-    client.post("/api/verify/send", json={"phone": "0500000001"})
-    client.post("/api/verify/check", json={"phone": "0500000001", "code": "1234"})
+    verify("ambassador@example.com")
     client.post("/api/chat", json={"message": "هل فيه خصم؟ جوالي 0500000099"})
     client.post("/api/support-cases", json={"question": "خصم؟ جوالي 0500000099", "language": "ar", "anonymous": True})
     with Session(engine) as s:
@@ -203,14 +202,14 @@ def test_no_support_token_default_in_code():
     assert 'os.getenv("SUPPORT_TOKEN", "")' in src
 
 
-# ---- Contact format (email or Saudi mobile) ----
-@pytest.mark.parametrize("contact", ["test@example.com", "0500000099", "+966 50 000 0099", "٠٥٠٠٠٠٠٠٩٩", "500000099"])
+# ---- Contact format (email only: replies and notifications go by email) ----
+@pytest.mark.parametrize("contact", ["test@example.com", " Name.Last@Example.org "])
 def test_case_accepts_valid_contact(client, contact):
     r = client.post("/api/support-cases", json={"question": "q", "language": "ar", "contact": contact})
     assert r.status_code == 201
 
 
-@pytest.mark.parametrize("contact", ["abc", "test@", "0400000099", "05000000", "123456789012"])
+@pytest.mark.parametrize("contact", ["abc", "test@", "0500000099", "+966 50 000 0099", "123456789012"])
 def test_case_rejects_invalid_contact(client, contact):
     r = client.post("/api/support-cases", json={"question": "q", "language": "ar", "contact": contact})
     assert r.status_code == 422

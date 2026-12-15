@@ -30,6 +30,29 @@ def client():
         yield c
 
 
+@pytest.fixture()
+def email_otp(monkeypatch):
+    """Email provider 'configured', with delivery captured instead of sent."""
+    from app import config, otp
+    monkeypatch.setattr(config, "SMTP_HOST", "smtp.example.com")
+    monkeypatch.setattr(config, "SMTP_FROM", "noreply@example.com")
+    sent = []
+    monkeypatch.setitem(otp.SENDERS, "email", lambda to, code, lang: sent.append((to, code, lang)))
+    return sent
+
+
+@pytest.fixture()
+def verify(client, email_otp):
+    """Sends a real code to `email` and checks it, as the visitor would. Returns the response."""
+    def run(email, arabic_digits=False):
+        assert client.post("/api/verify/send", json={"email": email}).status_code == 200
+        code = email_otp[-1][1]
+        if arabic_digits:
+            code = code.translate(str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩"))
+        return client.post("/api/verify/check", json={"email": email, "code": code})
+    return run
+
+
 def pytest_sessionfinish(session, exitstatus):
     from app.db import engine
     engine.dispose()  # Windows: close the DB connection before deleting the file

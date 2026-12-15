@@ -1,6 +1,6 @@
 """SuperCX API: chat, memberships, and support cases."""
+import asyncio
 import logging
-import secrets
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from typing import Literal, Optional
@@ -10,15 +10,14 @@ from html import escape
 
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
 from sqlmodel import Session, func, select
 
-from app import audit, cases, config, notify, otp, overview, speech, staff as staff_accounts, whatsapp
+from app import audit, cases, config, digest, followups, mailer, notify, otp, overview, speech, staff as staff_accounts
 from app.agent import run_agent
 from app.cases import case_reference
 from app.config import (ALERT_CASE_AGE_HOURS, ALERT_COMPLAINTS_PER_WEEK, HIGH_FREQUENCY_THRESHOLD,
                         REPLY_BUSINESS_DAYS, SUPPORT_TOKEN)
-from app.db import (StaffSession, StaffUser, ChatEvent, FaqItem as FaqItemRow, SupportCase, UnansweredQuestion, engine, get_session,
+from app.db import (CaseMessage, StaffSession, StaffUser, ChatEvent, FaqItem as FaqItemRow, SupportCase, UnansweredQuestion, engine, get_session,
                     init_db)
 from app.export import LABELS, csv_response, local_time
 from app.knowledge import refresh_index
@@ -28,15 +27,15 @@ from app.memberships import data_origin, get_tier, get_tiers
 from app.redact import normalize_key, redact
 from app.schemas import (StaffCreate, StaffLogin, StaffLoginOut, StaffOut, StaffPasswordChange,
                          StaffPasswordReset, StaffUpdate)
-from app.schemas import (Alert, AuditOut, CaseSyncOut, NotificationOut, CaseCategory, CaseStatus, ChatAction, ChatRequest,
+from app.schemas import (Alert, AuditOut, CaseMessageOut, CaseSyncOut, DigestRun, DigestState, NotificationOut, CaseCategory, CaseStatus, ChatAction, ChatRequest,
                          ChatResponse, FaqCategory, FaqCreate, FaqItemAdmin, FaqItemWrite,
                          MembershipStatus, Overview, SpeechRequest, SupportCaseCreate, SupportCaseOut, SupportCaseReply,
-                         SupportCaseUpdate, Tier, TrackRequest, TrackResponse, UnansweredOut,
-                         UnansweredStats, VerifyChannel, VerifyCheck, VerifySend)
+                         SupportCaseUpdate, Tier, TrackFollowUp, TrackMessage, TrackRate, TrackRequest, TrackResponse, UnansweredOut,
+                         UnansweredStats, VerifyCheck, VerifySend)
 from app.chatlog import record_chat_event, record_unanswered
 from app.integrations import case_sync
 from app.integrations.members import RegistryUnavailable
-from app.verify import lookup, normalize_code, normalize_email, normalize_phone, valid_code
+from app.verify import lookup, normalize_code, normalize_email, valid_code
 
 
 @asynccontextmanager
@@ -45,12 +44,13 @@ async def lifespan(_: FastAPI):
     staff_accounts.ensure_first_admin()
     with Session(engine) as session:
         seed_faq(session)  # first start only: loads data/faq.json into the DB
-        whatsapp.forget_expired(session)  # WhatsApp context older than the session window
     refresh_index()  # agent's search index follows the FAQ table
+    digest_task = asyncio.create_task(digest.loop())  # daily overdue email to the team
     from app.preflight import problems
     for problem in problems():  # shows in Replit's console; details: python -m app.preflight
         logging.getLogger("supercx").warning("Go-live check: %s", problem)
     yield
+    digest_task.cancel()
 
 
 app = FastAPI(title="SuperCX", version="0.1.0", lifespan=lifespan)
@@ -277,56 +277,6 @@ def chat_register_click(event_id: str, session: Session = Depends(get_session)) 
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-# ---------- WhatsApp assistant (idea 39) ----------
-WHATSAPP_PATH = "/api/whatsapp/webhook"
-
-
-def twilio_signature(url: str, params: dict, token: str) -> str:
-    """Twilio's X-Twilio-Signature: base64(HMAC-SHA1(token, url + sorted key/value pairs))."""
-    import base64
-    import hashlib
-    import hmac
-    data = url + "".join(f"{k}{params[k]}" for k in sorted(params))
-    return base64.b64encode(hmac.new(token.encode(), data.encode(), hashlib.sha1).digest()).decode()
-
-
-def twiml(messages: list[str]) -> Response:
-    body = "".join(f"<Message>{escape(m, quote=False)}</Message>" for m in messages)
-    return Response(f'<?xml version="1.0" encoding="UTF-8"?><Response>{body}</Response>', media_type="application/xml")
-
-
-@app.post(WHATSAPP_PATH, include_in_schema=False)
-async def whatsapp_webhook(request: Request, background: BackgroundTasks, session: Session = Depends(get_session)):
-    """Twilio calls this for every WhatsApp message. The signature proves it is Twilio."""
-    if not (config.WHATSAPP_ASSISTANT and otp.whatsapp_configured()):
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "whatsapp_not_configured")
-    from urllib.parse import parse_qsl  # Twilio posts application/x-www-form-urlencoded
-    params = dict(parse_qsl((await request.body()).decode("utf-8"), keep_blank_values=True))
-    url = f"{config.PUBLIC_BASE_URL}{WHATSAPP_PATH}" if config.PUBLIC_BASE_URL else str(request.url)
-    given = request.headers.get("X-Twilio-Signature", "")
-    if not secrets.compare_digest(given, twilio_signature(url, params, config.TWILIO_AUTH_TOKEN)):
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "bad_signature")
-    result = whatsapp.handle(session, params.get("From", ""), params.get("Body", ""))
-    for task in result.tasks:
-        background.add_task(task)
-    return twiml(result.messages)
-
-
-class WhatsAppSimulate(BaseModel):
-    phone: str = Field(min_length=9, max_length=20)
-    text: str = Field(min_length=1, max_length=2000)
-
-
-@app.post("/api/whatsapp/simulate", dependencies=[Depends(require_support_token)])
-def whatsapp_simulate(payload: WhatsAppSimulate, background: BackgroundTasks, session: Session = Depends(get_session)):
-    """Staff demo: the same conversation as WhatsApp, without Twilio. Requests it creates are
-    marked demo. Returns the messages WhatsApp would send back."""
-    result = whatsapp.handle(session, payload.phone, payload.text, demo=True)
-    for task in result.tasks:
-        background.add_task(task)
-    return {"messages": result.messages}
-
-
 # ---------- Voice (speech-to-text and text-to-speech) ----------
 @app.get("/api/speech")
 def speech_status():
@@ -404,39 +354,97 @@ def _iso(dt: Optional[datetime]) -> Optional[str]:
     return (dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)).isoformat()
 
 
-def case_out(case: SupportCase) -> SupportCaseOut:
+def message_out(m: CaseMessage, staff: bool) -> CaseMessageOut | TrackMessage:
+    if not staff:
+        return TrackMessage(author=m.author, text=m.text, created_at=_iso(m.created_at))
+    return CaseMessageOut(author=m.author, text=m.text, created_at=_iso(m.created_at), staff_name=m.staff_name)
+
+
+def case_out(case: SupportCase, msgs: Optional[list[CaseMessage]] = None) -> SupportCaseOut:
+    msgs = msgs or []
+    due_from = followups.due_from(case)
     return SupportCaseOut(
         id=case.id, reference=case_reference(case.id), created_at=_iso(case.created_at),
         updated_at=_iso(case.updated_at), question=case.question, language=case.language,
         contact=case.contact, tier_id=case.tier_id, summary=case.summary, status=case.status,
         category=case.category or "inquiry", reply=case.reply, replied_at=_iso(case.replied_at),
-        replied_by=case.replied_by, due_at=_iso(cases.due_at(case.created_at)),
-        overdue=cases.is_overdue(case.created_at, case.status), demo=bool(case.demo))
+        replied_by=case.replied_by, due_at=_iso(cases.due_at(due_from)),
+        overdue=cases.is_overdue(due_from, case.status), demo=bool(case.demo),
+        rating=case.rating, rated_at=_iso(case.rated_at),
+        messages=[message_out(m, staff=True) for m in msgs], follow_up_pending=followups.pending(case, msgs))
 
 
-@app.post("/api/track", response_model=TrackResponse)
-def track_case(payload: TrackRequest, request: Request, session: Session = Depends(get_session)):
-    """Public: case number + tracking code -> status, dates and the team's reply only.
-    Unknown number and wrong code get the same 404; failed attempts are limited."""
+def track_out(case: SupportCase, session: Session) -> TrackResponse:
+    msgs = followups.messages(session, case.id)
+    return TrackResponse(reference=case_reference(case.id), category=case.category or "inquiry",
+                         status=case.status, created_at=_iso(case.created_at),
+                         updated_at=_iso(case.updated_at), replied_at=_iso(case.replied_at),
+                         reply=case.reply, due_at=_iso(cases.due_at(followups.due_from(case))),
+                         rating=case.rating, messages=[message_out(m, staff=False) for m in msgs],
+                         can_follow_up=followups.can_follow_up(case, msgs))
+
+
+def tracked_case(payload: TrackRequest, request: Request, session: Session) -> SupportCase | JSONResponse:
+    """The case for a case number + tracking code. Unknown number and wrong code get the same 404;
+    failed attempts are limited (per address and per case number)."""
     ip = request.client.host if request.client else "unknown"
     prefix = cases.reference_prefix(payload.reference)
     wait = cases.limiter.retry_after(ip, prefix or payload.reference.lower())
     if wait:
         return JSONResponse({"detail": {"code": "too_many_attempts", "retry_after": wait}},
                             status_code=status.HTTP_429_TOO_MANY_REQUESTS, headers={"Retry-After": str(wait)})
-    match = None
     if prefix:
         for case in session.exec(select(SupportCase).where(SupportCase.id.startswith(prefix))):
             if case.tracking_hash and cases.check_code(payload.code, case.tracking_hash):
-                match = case
-                break
-    if match is None:
-        cases.limiter.fail(ip, prefix or payload.reference.lower())
-        raise HTTPException(status.HTTP_404_NOT_FOUND, {"code": "not_found"})
-    return TrackResponse(reference=case_reference(match.id), category=match.category or "inquiry",
-                         status=match.status, created_at=_iso(match.created_at),
-                         updated_at=_iso(match.updated_at), replied_at=_iso(match.replied_at),
-                         reply=match.reply, due_at=_iso(cases.due_at(match.created_at)))
+                return case
+    cases.limiter.fail(ip, prefix or payload.reference.lower())
+    raise HTTPException(status.HTTP_404_NOT_FOUND, {"code": "not_found"})
+
+
+@app.post("/api/track", response_model=TrackResponse)
+def track_case(payload: TrackRequest, request: Request, session: Session = Depends(get_session)):
+    """Public: case number + tracking code -> status, dates, the team's reply and the conversation
+    after it. Never the request text, the contact details or a staff member's name."""
+    case = tracked_case(payload, request, session)
+    return case if isinstance(case, JSONResponse) else track_out(case, session)
+
+
+def _follow_up_error(err: followups.FollowUpError) -> JSONResponse:
+    return JSONResponse({"detail": {"code": err.code}}, status_code=status.HTTP_409_CONFLICT)
+
+
+@app.post("/api/track/rate", response_model=TrackResponse)
+def track_rate(payload: TrackRate, request: Request, session: Session = Depends(get_session)):
+    """The visitor rates the latest reply (helpful / not helpful); they can change their mind."""
+    case = tracked_case(payload, request, session)
+    if isinstance(case, JSONResponse):
+        return case
+    try:
+        followups.rate(session, case, payload.rating, _now())
+    except followups.FollowUpError as err:
+        return _follow_up_error(err)
+    session.commit()
+    session.refresh(case)
+    return track_out(case, session)
+
+
+@app.post("/api/track/follow-up", response_model=TrackResponse)
+def track_follow_up(payload: TrackFollowUp, request: Request, background: BackgroundTasks,
+                    session: Session = Depends(get_session)):
+    """The visitor writes back on the same case after the team's reply. The case returns to "new"."""
+    case = tracked_case(payload, request, session)
+    if isinstance(case, JSONResponse):
+        return case
+    try:
+        message = followups.add_follow_up(session, case, payload.text, _now())
+    except followups.FollowUpError as err:
+        return _follow_up_error(err)
+    sync = case_sync.queue(session, case, "case.follow_up", follow_up=message.text)
+    session.commit()
+    if sync is not None:
+        background.add_task(case_sync.deliver, sync.id)
+    session.refresh(case)
+    return track_out(case, session)
 
 
 @app.get("/api/support-cases", response_model=list[SupportCaseOut],
@@ -449,7 +457,13 @@ def list_cases(case_status: Optional[CaseStatus] = None, category: Optional[Case
         query = query.where(SupportCase.status == case_status)
     if category:
         query = query.where(SupportCase.category == category.value)
-    return [case_out(c) for c in session.exec(query)]
+    found = session.exec(query).all()
+    by_case: dict[str, list[CaseMessage]] = {}
+    if found:  # one query for every listed case's conversation
+        for m in session.exec(select(CaseMessage).where(CaseMessage.case_id.in_([c.id for c in found]))
+                              .order_by(CaseMessage.created_at)):
+            by_case.setdefault(m.case_id, []).append(m)
+    return [case_out(c, by_case.get(c.id)) for c in found]
 
 
 @app.get("/api/support-cases/export.csv", dependencies=[Depends(require_support_token)])
@@ -481,7 +495,7 @@ def get_case(case_id: str, session: Session = Depends(get_session)) -> SupportCa
     case = session.get(SupportCase, case_id)
     if case is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Case not found")
-    return case_out(case)
+    return case_out(case, followups.messages(session, case.id))
 
 
 @app.post("/api/support-cases/{case_id}/reply", response_model=SupportCaseOut,
@@ -494,6 +508,7 @@ def reply_case(case_id: str, payload: SupportCaseReply, request: Request, backgr
     if case is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Case not found")
     first = case.reply is None
+    answers_follow_up = followups.before_reply(session, case)
     now = _now()
     case.reply = payload.reply
     case.replied_at = now
@@ -501,9 +516,10 @@ def reply_case(case_id: str, payload: SupportCaseReply, request: Request, backgr
     case.status = CaseStatus.replied
     case.updated_at = now
     session.add(case)
-    audit.log(session, actor, "case.reply" if first else "case.reply_update", "case", case.id,
-              f"{case_reference(case.id)}: {payload.reply}")
-    note = notify.queue_reply(session, case, str(request.base_url), update=not first)
+    audit.log(session, actor, "case.reply" if first else "case.follow_up_reply" if answers_follow_up
+              else "case.reply_update", "case", case.id, f"{case_reference(case.id)}: {payload.reply}")
+    # An answer to a follow-up is a new reply for the visitor, not a correction.
+    note = notify.queue_reply(session, case, str(request.base_url), update=not first and not answers_follow_up)
     sync = case_sync.queue(session, case, "case.replied")
     session.commit()
     if note is not None and note.status == "pending":
@@ -511,7 +527,7 @@ def reply_case(case_id: str, payload: SupportCaseReply, request: Request, backgr
     if sync is not None:
         background.add_task(case_sync.deliver, sync.id)
     session.refresh(case)
-    return case_out(case)
+    return case_out(case, followups.messages(session, case.id))
 
 
 def notification_out(n) -> NotificationOut:
@@ -568,7 +584,7 @@ def update_case(case_id: str, payload: SupportCaseUpdate, background: Background
     if sync is not None:
         background.add_task(case_sync.deliver, sync.id)
     session.refresh(case)
-    return case_out(case)
+    return case_out(case, followups.messages(session, case.id))
 
 
 def case_sync_out(r) -> CaseSyncOut:
@@ -714,6 +730,23 @@ def staff_update_faq(item_id: str, payload: FaqItemWrite, actor: str = Depends(a
     return {"id": item.id}
 
 
+@app.post("/api/staff/faq-items/{item_id}/approve", dependencies=[Depends(require_support_token)])
+def staff_approve_faq(item_id: str, actor: str = Depends(audit.staff_name),
+                      session: Session = Depends(get_session)) -> dict:
+    """Marks initial (seeded) content as approved by the association; logged with who approved it."""
+    item = session.get(FaqItemRow, item_id)
+    if item is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "FAQ item not found")
+    if item.demo:
+        item.demo = False
+        item.checked_at = datetime.now(timezone.utc).date()
+        session.add(item)
+        audit.log(session, actor, "faq.approve", "faq", item.id, question_text(item))
+        session.commit()
+        refresh_index()
+    return {"id": item.id, "approved": True}
+
+
 @app.delete("/api/staff/faq-items/{item_id}", status_code=status.HTTP_204_NO_CONTENT,
             dependencies=[Depends(require_support_token)])
 def staff_delete_faq(item_id: str, actor: str = Depends(audit.staff_name),
@@ -750,6 +783,31 @@ def staff_counts(session: Session = Depends(get_session)) -> dict:
     return {"new_cases": new}
 
 
+# ---------- Daily overdue email to the team ----------
+def digest_run_out(r) -> DigestRun:
+    return DigestRun(created_at=_iso(r.created_at), manual=r.key.startswith("manual-"), status=r.status,
+                     cases=r.cases, recipient=r.recipient, error=r.error, sent_by=r.sent_by)
+
+
+@app.get("/api/staff/digest", response_model=DigestState, dependencies=[Depends(require_support_token)])
+def digest_state(session: Session = Depends(get_session)) -> DigestState:
+    return DigestState(enabled=config.OVERDUE_DIGEST, ready=digest.ready(), hour=config.OVERDUE_DIGEST_HOUR,
+                       recipient=digest.masked(digest.recipient()), overdue_now=len(digest.overdue_cases(session)),
+                       recent=[digest_run_out(r) for r in digest.recent(session)])
+
+
+@app.post("/api/staff/digest/send", response_model=DigestRun)
+def digest_send_now(who: staff_accounts.Staff = Depends(require_admin), actor: str = Depends(audit.staff_name),
+                    session: Session = Depends(get_session)) -> DigestRun:
+    """Admin: send the overdue email now (e.g. to check the setup). Nothing is sent if nothing is overdue."""
+    if not digest.recipient() or not mailer.configured():
+        raise HTTPException(status.HTTP_409_CONFLICT, {"code": "not_configured"})
+    row = digest.send_now(session, actor)
+    audit.log(session, actor, "digest.send", summary=f"{row.status}: {row.cases}")
+    session.commit()
+    return digest_run_out(row)
+
+
 # ---------- Smart alerts (idea 62) ----------
 @app.get("/api/alerts", response_model=list[Alert], dependencies=[Depends(require_support_token)])
 def alerts(session: Session = Depends(get_session)) -> list[Alert]:
@@ -769,7 +827,7 @@ def alerts(session: Session = Depends(get_session)) -> list[Alert]:
     return [a for a in found if a.count >= (a.threshold if a.kind == "complaints_spike" else 1)]
 
 
-# ---------- Verification (idea 33): email or WhatsApp code, simulation if none configured ----------
+# ---------- Verification (idea 33): a real code by email; unavailable until email is configured ----------
 @app.get("/api/verify/channels")
 def verify_channels() -> dict:
     return otp.channels()
@@ -786,31 +844,23 @@ def _otp_error(err: otp.OtpError) -> JSONResponse:
 
 
 def _target(payload: VerifySend) -> tuple[str, str, str]:
-    """(channel, normalized identity, delivery address) or 422."""
-    if payload.channel == VerifyChannel.email:
-        email = normalize_email(payload.email or "")
-        if email is None:
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Invalid email address")
-        return "email", email, email
-    phone = normalize_phone(payload.phone or "")
-    if phone is None:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Invalid Saudi mobile number")
-    return "whatsapp", phone, f"+966{phone}"
+    """(channel, normalized identity, delivery address) or 422. Codes go by email only."""
+    email = normalize_email(payload.email or "")
+    if email is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Invalid email address")
+    return "email", email, email
 
 
 @app.post("/api/verify/send")
 def verify_send(payload: VerifySend, session: Session = Depends(get_session)):
     channel, target, deliver_to = _target(payload)
-    available = otp.channels()
-    if available["demo"]:  # no provider configured: labeled simulation, nothing is sent
-        return {"sent": True, "demo": True, "channel": channel, "code_length": otp.CODE_LENGTH}
-    if not available[channel]:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"Channel not available: {channel}")
+    if not otp.email_configured():  # no email service: no code can be sent, and none is ever accepted
+        return _otp_error(otp.OtpError("unavailable", 503))
     try:
         otp.send_code(session, channel, target, deliver_to, payload.lang)
     except otp.OtpError as err:
         return _otp_error(err)
-    return {"sent": True, "demo": False, "channel": channel, "code_length": otp.CODE_LENGTH,
+    return {"sent": True, "channel": channel, "code_length": otp.CODE_LENGTH,
             "expires_in": int(otp.CODE_TTL.total_seconds())}
 
 
@@ -819,13 +869,12 @@ def verify_check(payload: VerifyCheck, session: Session = Depends(get_session)):
     channel, target, _ = _target(payload)
     if not valid_code(payload.code):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Code must be 4 digits")
-    if not otp.channels()["demo"]:
-        try:
-            otp.check_code(session, channel, target, normalize_code(payload.code))
-        except otp.OtpError as err:
-            return _otp_error(err)
     try:
-        return lookup(phone=target if channel == "whatsapp" else None, email=target if channel == "email" else None)
+        otp.check_code(session, channel, target, normalize_code(payload.code))
+    except otp.OtpError as err:
+        return _otp_error(err)
+    try:
+        return lookup(email=target)
     except RegistryUnavailable:
         # The code was right; the registry didn't answer. Nothing about the person is shown.
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "registry_unavailable")

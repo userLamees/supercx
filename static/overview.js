@@ -41,7 +41,25 @@ window.Overview = (function () {
       "ov.allCases": "كل الطلبات",
       "ov.allUnanswered": "كل الأسئلة",
       "ov.impactTitle": "مؤشرات الأثر",
-      "ov.impactSub": "المؤشرات الثلاثة من نموذج الورشة، للفترة المختارة.",
+      "ov.impactSub": "مؤشرات نموذج الورشة ورضا أصحاب الطلبات، للفترة المختارة.",
+      "ov.satisfaction": "رضا أصحاب الطلبات عن الرد",
+      "ov.satisfactionHow": "ردود قيّمها صاحب الطلب «أفادني» ÷ كل الردود المقيّمة ({a} من {b}).",
+      "digest.title": "التنبيه اليومي بالطلبات المتأخرة",
+      "digest.on": "يُرسل كل يوم عمل الساعة {hour} صباحًا (بتوقيت الرياض) إلى {to}، فقط إذا وُجدت طلبات تجاوزت موعد الرد.",
+      "digest.off": "التنبيه متوقف (OVERDUE_DIGEST=false).",
+      "digest.noRecipient": "لم يُحدَّد بريد الفريق بعد. أضف TEAM_ALERT_EMAIL (أو CASE_EMAIL_TO) في الإعدادات.",
+      "digest.noEmail": "خدمة البريد غير مضبوطة، فلا يمكن إرسال التنبيه.",
+      "digest.overdueNow": "متأخر الآن: {n}",
+      "digest.last": "آخر تنبيه: {status} · {when}",
+      "digest.never": "لم يُرسل أي تنبيه بعد.",
+      "digest.s.sent": "أُرسل ({n})",
+      "digest.s.nothing": "لا طلبات متأخرة",
+      "digest.s.failed": "تعذّر الإرسال",
+      "digest.s.sending": "جارٍ الإرسال",
+      "digest.sendNow": "أرسل التنبيه الآن",
+      "digest.sentNow": "أُرسل التنبيه إلى بريد الفريق.",
+      "digest.nothingNow": "لا توجد طلبات متأخرة الآن، فلم يُرسل شيء.",
+      "digest.failedNow": "تعذّر إرسال التنبيه. راجع إعدادات البريد.",
       "ov.verified": "نسبة الإجابة الموثّقة",
       "ov.verifiedHow": "رسائل أُجيب عنها مع مصدر معتمد ÷ كل الرسائل ({a} من {b}).",
       "ov.handoff": "نسبة التحويل الناجح للدعم",
@@ -86,7 +104,25 @@ window.Overview = (function () {
       "ov.allCases": "All requests",
       "ov.allUnanswered": "All questions",
       "ov.impactTitle": "Impact metrics",
-      "ov.impactSub": "The three metrics from the workshop template, for the selected period.",
+      "ov.impactSub": "The workshop metrics and requesters' satisfaction, for the selected period.",
+      "ov.satisfaction": "Requester satisfaction with replies",
+      "ov.satisfactionHow": "Replies the requester rated “Helpful” ÷ all rated replies ({a} of {b}).",
+      "digest.title": "Daily overdue-requests alert",
+      "digest.on": "Sent every business day at {hour}:00 (Riyadh time) to {to}, only when requests are past their reply time.",
+      "digest.off": "The alert is off (OVERDUE_DIGEST=false).",
+      "digest.noRecipient": "No team email yet. Set TEAM_ALERT_EMAIL (or CASE_EMAIL_TO) in the settings.",
+      "digest.noEmail": "Email isn't configured, so the alert can't be sent.",
+      "digest.overdueNow": "Overdue now: {n}",
+      "digest.last": "Last alert: {status} · {when}",
+      "digest.never": "No alert sent yet.",
+      "digest.s.sent": "sent ({n})",
+      "digest.s.nothing": "nothing overdue",
+      "digest.s.failed": "failed",
+      "digest.s.sending": "sending",
+      "digest.sendNow": "Send the alert now",
+      "digest.sentNow": "The alert was sent to the team's email.",
+      "digest.nothingNow": "Nothing is overdue right now, so nothing was sent.",
+      "digest.failedNow": "Couldn't send the alert. Check the email settings.",
       "ov.verified": "Verified answer rate",
       "ov.verifiedHow": "Messages answered with an approved source ÷ all messages ({a} of {b}).",
       "ov.handoff": "Successful handoff rate",
@@ -175,7 +211,34 @@ window.Overview = (function () {
       h("span", { class: "kpi-how" }, t(howKey, { a: num(metric.numerator), b: num(metric.denominator) })));
   }
 
-  function render(o, query) {
+  /* The daily overdue email: where it goes, the last run, and "send now" for admins. */
+  function digestPanel(d) {
+    if (!d) return null;
+    const reason = !d.enabled ? "digest.off" : !d.recipient ? "digest.noRecipient" : !d.ready ? "digest.noEmail" : null;
+    const last = d.recent[0];
+    const lastLine = last ? t("digest.last", { status: t(`digest.s.${last.status}`, { n: num(last.cases) }), when: relative(last.created_at) })
+      : t("digest.never");
+    const admin = typeof me !== "undefined" && me && me.role === "admin";
+    const send = admin && d.recipient ? h("button", { class: "btn btn-sm btn-secondary", type: "button", onclick: async (e) => {
+      const btn = e.currentTarget; btn.disabled = true;
+      try {
+        const run = await api("/api/staff/digest/send", { method: "POST" });
+        toast(t(run.status === "sent" ? "digest.sentNow" : run.status === "nothing" ? "digest.nothingNow" : "digest.failedNow"));
+        Overview.load(lastQuery).catch(() => {});
+      } catch (err) {
+        if (err.message === "auth") return authFailed();
+        toast(t("digest.failedNow"));
+      } finally { btn.disabled = false; }
+    } }, ic("send", "icon-sm"), t("digest.sendNow")) : null;
+    return h("section", { class: "panel digest-panel" },
+      h("div", { class: "panel-head" }, h("div", {}, h("h3", {}, t("digest.title")),
+        h("p", { class: "panel-how" }, reason ? t(reason) : t("digest.on", { hour: num(d.hour), to: d.recipient })))),
+      h("p", { class: "caption" }, `${t("digest.overdueNow", { n: num(d.overdue_now) })} · ${lastLine}`),
+      send);
+  }
+
+  let lastQuery = "";
+  function render(o, query, d) {
     const qs = query ? `?${query}` : "";
     const overdueAction = o.overdue_cases ? h("a", { class: "kpi-link", href: `#cases${qs ? `${qs}&` : "?"}status=new` }, t("ov.overdueAction")) : null;
     const top = o.top_unanswered.map((q) => h("li", {},
@@ -206,14 +269,18 @@ window.Overview = (function () {
         h("div", { class: "impacts" },
           impact(t("ov.verified"), o.verified_answers, "ov.verifiedHow"),
           impact(t("ov.handoff"), o.handoff_success, "ov.handoffHow"),
-          impact(t("ov.register"), o.register_after_recommend, "ov.registerHow"))));
+          impact(t("ov.register"), o.register_after_recommend, "ov.registerHow"),
+          impact(t("ov.satisfaction"), o.satisfaction, "ov.satisfactionHow"))),
+      digestPanel(d) || "");
     I18N.icons();
   }
 
   async function load(query) {
-    const [o, faq] = await Promise.all([api(`/api/overview${query ? `?${query}` : ""}`), fetch("/api/faq").then((r) => r.json())]);
+    lastQuery = query;
+    const [o, faq, d] = await Promise.all([api(`/api/overview${query ? `?${query}` : ""}`), fetch("/api/faq").then((r) => r.json()),
+      api("/api/staff/digest").catch((err) => { if (err.message === "auth") throw err; return null; })]);
     categories = faq;  // used by the "Convert to FAQ" dialog
-    render(o, query);
+    render(o, query, d);
     return o;
   }
 

@@ -40,6 +40,8 @@ ALERT_COMPLAINTS_PER_WEEK = int(os.getenv("ALERT_COMPLAINTS_PER_WEEK", "3"))  # 
 # Expected reply time shown to visitors ("within two business days"). A demo assumption until
 # the association confirms it. Saudi weekend (Friday, Saturday) does not count.
 REPLY_BUSINESS_DAYS = int(os.getenv("REPLY_BUSINESS_DAYS", "2"))
+# A replied request closes on its own after this many days with no word from the visitor (0: never).
+AUTO_CLOSE_DAYS = int(os.getenv("AUTO_CLOSE_DAYS", "7"))
 # Public "track your request": failed attempts allowed per 15 minutes.
 TRACK_MAX_FAILURES_PER_IP = int(os.getenv("TRACK_MAX_FAILURES_PER_IP", "10"))
 TRACK_MAX_FAILURES_PER_CASE = int(os.getenv("TRACK_MAX_FAILURES_PER_CASE", "5"))

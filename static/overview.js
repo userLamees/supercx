@@ -67,6 +67,26 @@ window.Overview = (function () {
       "ov.register": "الانتقال للتسجيل بعد التوصية",
       "ov.registerHow": "توصيات ضغط بعدها المستخدم «انتقل لصفحة التسجيل» ÷ كل التوصيات ({a} من {b}).",
       "ov.noData": "لا بيانات",
+      "ov.groupAssistant": "المساعد",
+      "ov.groupTeam": "الفريق",
+      "ov.needsReply": "بحاجة لرد",
+      "ov.needsReplyHow": "طلبات جديدة أو قيد المعالجة أو عادت بمتابعة، الآن.",
+      "ov.awaiting": "بانتظار صاحب الطلب",
+      "ov.awaitingHow": "رددنا عليها ولم تُغلق بعد. تُغلق عند «أفادني» أو بعد {days} أيام بلا رد منه.",
+      "ov.closed": "أُغلقت في الفترة",
+      "ov.closedHow": "أفادني: {helpful} · تلقائيًا: {auto} · الفريق: {staff}",
+      "ov.closedLegacy": " · سابقة: {n}",
+      "ov.firstReply": "متوسط وقت أول رد",
+      "ov.firstReplyHow": "من وصول الطلب إلى أول رد من الفريق، للطلبات التي رُدّ عليها في الفترة.",
+      "ov.hours": "{n} ساعة",
+      "ov.days": "{n} يوم",
+      "ov.fcr": "حُلّت من أول رد",
+      "ov.fcrHow": "أغلقها صاحبها بـ«أفادني» دون أي متابعة ÷ كل الطلبات المغلقة ({a} من {b}).",
+      "ov.onTime": "الرد في الموعد",
+      "ov.onTimeHow": "طلبات جاءها أول رد خلال يومي عمل ÷ كل الطلبات التي رُدّ عليها ({a} من {b}).",
+      "ov.reopened": "إعادة الفتح",
+      "ov.reopenedHow": "طلبات مغلقة أعادها صاحبها بمتابعة ÷ كل الإغلاقات ({a} من {b}). الأقل أفضل.",
+      "ov.ratedShare": "قيّم {a} من {b} طلبًا رُدّ عليه في الفترة ({p}).",
       "ov.periodQuestions": "أسئلة الفترة",
       "ov.periodQuestionsHow": "رسائل المحادثة في الفترة المختارة. اليوم: {n}.",
       "ov.compare": "المقارنة مع الفترة السابقة: {range}",
@@ -138,6 +158,26 @@ window.Overview = (function () {
       "ov.register": "Registration after a recommendation",
       "ov.registerHow": "Recommendations followed by a “Go to the registration page” click ÷ all recommendations ({a} of {b}).",
       "ov.noData": "No data",
+      "ov.groupAssistant": "Assistant",
+      "ov.groupTeam": "Team",
+      "ov.needsReply": "Need a reply",
+      "ov.needsReplyHow": "New, in progress, or back with a follow-up, right now.",
+      "ov.awaiting": "Waiting for the requester",
+      "ov.awaitingHow": "Replied, not closed yet. They close on “Helpful” or after {days} days with no answer.",
+      "ov.closed": "Closed in the period",
+      "ov.closedHow": "Helpful: {helpful} · Automatically: {auto} · Team: {staff}",
+      "ov.closedLegacy": " · Earlier: {n}",
+      "ov.firstReply": "Average time to first reply",
+      "ov.firstReplyHow": "From the request arriving to the team's first reply, for requests first answered in the period.",
+      "ov.hours": "{n} h",
+      "ov.days": "{n} days",
+      "ov.fcr": "Solved by the first reply",
+      "ov.fcrHow": "Closed by the requester with “Helpful” and no follow-up ÷ all closed requests ({a} of {b}).",
+      "ov.onTime": "Replied on time",
+      "ov.onTimeHow": "Requests whose first reply came within two business days ÷ all replied requests ({a} of {b}).",
+      "ov.reopened": "Reopened",
+      "ov.reopenedHow": "Closed requests the requester brought back with a follow-up ÷ all closings ({a} of {b}). Lower is better.",
+      "ov.ratedShare": "{a} of {b} requests answered in the period were rated ({p}).",
       "ov.periodQuestions": "Questions in the period",
       "ov.periodQuestionsHow": "Chat messages in the selected period. Today: {n}.",
       "ov.compare": "Compared with the previous period: {range}",
@@ -238,14 +278,15 @@ window.Overview = (function () {
       items.length ? h("ol", { class: "ov-list" }, ...items) : h("p", { class: "empty-hint" }, emptyText));
   }
 
-  function impact(label, metric, howKey, before) {
+  function impact(label, metric, howKey, before, { better = "up", extra = null } = {}) {
     const width = metric.value == null ? 0 : Math.min(100, metric.value);
     return h("div", { class: "impact" },
       h("div", { class: "impact-head" }, h("span", {}, label),
         h("strong", {}, metric.value == null ? t("ov.noData") : pct(metric))),
       h("div", { class: "progress", role: "progressbar", "aria-label": label, "aria-valuemin": "0", "aria-valuemax": "100",
         "aria-valuenow": String(Math.round(width)) }, h("span", { style: `width:${width}%` })),
-      before ? delta(metric, before) : null,
+      before ? delta(metric, before, { better }) : null,
+      extra,
       h("span", { class: "kpi-how" }, t(howKey, { a: num(metric.numerator), b: num(metric.denominator) })));
   }
 
@@ -275,6 +316,18 @@ window.Overview = (function () {
       send);
   }
 
+  /* Hours under two days, days after that. */
+  function duration(hoursValue) {
+    if (hoursValue == null) return "—";
+    const f = (n) => new Intl.NumberFormat(I18N.lang === "ar" ? "ar-u-nu-latn" : "en-US", { maximumFractionDigits: 1 }).format(n);
+    return hoursValue < 48 ? t("ov.hours", { n: f(hoursValue) }) : t("ov.days", { n: f(hoursValue / 24) });
+  }
+  function closedHow(o) {
+    const by = o.closed_by || {};
+    return t("ov.closedHow", { helpful: num(by.helpful || 0), auto: num(by.auto || 0), staff: num(by.staff || 0) }) +
+      (by.legacy ? t("ov.closedLegacy", { n: num(by.legacy) }) : "");
+  }
+
   let lastQuery = "";
   function render(o, query, d) {
     const qs = query ? `?${query}` : "";
@@ -296,15 +349,23 @@ window.Overview = (function () {
       : t("period.range", { from: dayLabel(a, { day: "numeric", month: "long" }), to: dayLabel(b, { day: "numeric", month: "long", year: "numeric" }) }));
     $("overview-body").replaceChildren(
       p ? h("p", { class: "compare-note caption" }, ic("git-compare", "icon-sm"), t("ov.compare", { range: range(p.date_from, p.date_to) })) : "",
-      h("div", { class: "kpis" },
+      h("h3", { class: "kpi-group" }, ic("bot", "icon-sm"), t("ov.groupAssistant")),
+      h("div", { class: "kpis kpis-3" },
         kpi(t("ov.periodQuestions"), num(o.questions), t("ov.periodQuestionsHow", { n: num(o.questions_today) }),
           { delta: p ? delta(o.questions, p.questions, { rate: false, better: "none" }) : null }),
         kpi(t("ov.answered"), pct(o.answered), t("ov.answeredHow", { a: num(o.answered.numerator), b: num(o.answered.denominator) }),
           { delta: p ? delta(o.answered, p.answered) : null }),
         kpi(t("ov.escalated"), pct(o.escalated), t("ov.escalatedHow", { a: num(o.escalated.numerator), b: num(o.escalated.denominator) }),
-          { delta: p ? delta(o.escalated, p.escalated, { better: "down" }) : null }),
-        kpi(t("ov.open"), num(o.open_cases), t("ov.openHow")),
-        kpi(t("ov.overdue"), num(o.overdue_cases), t("ov.overdueHow"), { tone: o.overdue_cases ? "danger" : null, action: overdueAction })),
+          { delta: p ? delta(o.escalated, p.escalated, { better: "down" }) : null })),
+      h("h3", { class: "kpi-group" }, ic("users", "icon-sm"), t("ov.groupTeam")),
+      h("div", { class: "kpis" },
+        kpi(t("ov.needsReply"), num(o.open_cases), t("ov.needsReplyHow"), { action: o.open_cases ? h("a", { class: "kpi-link", href: "#cases?tab=needs" }, t("dash.tab.needs")) : null }),
+        kpi(t("ov.overdue"), num(o.overdue_cases), t("ov.overdueHow"), { tone: o.overdue_cases ? "danger" : null, action: overdueAction }),
+        kpi(t("ov.awaiting"), num(o.awaiting_requester), t("ov.awaitingHow", { days: num(o.auto_close_days || 7) })),
+        kpi(t("ov.closed"), num(o.closed), closedHow(o),
+          { delta: p ? delta(o.closed, p.closed, { rate: false, better: "none" }) : null }),
+        kpi(t("ov.firstReply"), duration(o.first_reply_hours), t("ov.firstReplyHow"),
+          { delta: p ? delta(o.first_reply_hours, p.first_reply_hours, { rate: false, better: "down" }) : null })),
       chart(o.daily),
       h("div", { class: "ov-columns" },
         listPanel(t("ov.topTitle"), t("ov.topHow"), top, t("ov.topEmpty"), [`#unanswered${qs}`, t("ov.allUnanswered")]),
@@ -315,7 +376,12 @@ window.Overview = (function () {
           impact(t("ov.verified"), o.verified_answers, "ov.verifiedHow", p && p.verified_answers),
           impact(t("ov.handoff"), o.handoff_success, "ov.handoffHow", p && p.handoff_success),
           impact(t("ov.register"), o.register_after_recommend, "ov.registerHow", p && p.register_after_recommend),
-          impact(t("ov.satisfaction"), o.satisfaction, "ov.satisfactionHow", p && p.satisfaction))),
+          impact(t("ov.satisfaction"), o.satisfaction, "ov.satisfactionHow", p && p.satisfaction,
+            { extra: o.rated_share.denominator ? h("span", { class: "kpi-how" }, t("ov.ratedShare",
+              { a: num(o.rated_share.numerator), b: num(o.rated_share.denominator), p: pct(o.rated_share) })) : null }),
+          impact(t("ov.fcr"), o.first_contact_resolution, "ov.fcrHow", p && p.first_contact_resolution),
+          impact(t("ov.onTime"), o.on_time, "ov.onTimeHow", p && p.on_time),
+          impact(t("ov.reopened"), o.reopened, "ov.reopenedHow", p && p.reopened, { better: "down" }))),
       digestPanel(d) || "");
     I18N.icons();
   }

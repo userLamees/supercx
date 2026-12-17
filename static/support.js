@@ -143,6 +143,22 @@ I18N.add({
     "dash.noContact": "بدون تواصل",
     "dash.statusSaveError": "لم يُحفظ تغيير الحالة. أعد المحاولة.",
     "dash.statusAria": "حالة الطلب",
+    "dash.tab.needs": "بحاجة لرد",
+    "dash.tab.waiting": "بانتظار صاحب الطلب",
+    "dash.tab.closed": "مغلقة",
+    "dash.tab.all": "الكل",
+    "dash.tabEmpty.needs": "لا توجد طلبات تنتظر ردًا. أحسنتم!",
+    "dash.tabEmpty.waiting": "لا توجد طلبات بانتظار أصحابها.",
+    "dash.tabEmpty.closed": "لا توجد طلبات مغلقة في هذه الفترة.",
+    "dash.ratedHelpful": "أفاده الرد",
+    "dash.ratedNot": "لم يفده الرد",
+    "dash.reply": "الرد",
+    "closed.helpful": "أغلقه صاحبه: أفاده الرد",
+    "closed.auto": "أُغلق تلقائيًا: لا رد من صاحبه",
+    "closed.staff": "أغلقه الفريق",
+    "closed.legacy": "مغلق",
+    "detail.close": "إغلاق الطلب",
+    "detail.closedToast": "أُغلق الطلب.",
     "status.new": "جديدة",
     "status.in_progress": "قيد المعالجة",
     "status.replied": "تم الرد",
@@ -459,6 +475,22 @@ I18N.add({
     "dash.noContact": "No contact",
     "dash.statusSaveError": "The status change wasn't saved. Please try again.",
     "dash.statusAria": "Case status",
+    "dash.tab.needs": "Need a reply",
+    "dash.tab.waiting": "Waiting for the requester",
+    "dash.tab.closed": "Closed",
+    "dash.tab.all": "All",
+    "dash.tabEmpty.needs": "No requests are waiting for a reply. Well done!",
+    "dash.tabEmpty.waiting": "No requests are waiting for their requesters.",
+    "dash.tabEmpty.closed": "No closed requests in this period.",
+    "dash.ratedHelpful": "Found it helpful",
+    "dash.ratedNot": "Didn't find it helpful",
+    "dash.reply": "Reply",
+    "closed.helpful": "Closed by the requester: helpful",
+    "closed.auto": "Closed automatically: no answer from the requester",
+    "closed.staff": "Closed by the team",
+    "closed.legacy": "Closed",
+    "detail.close": "Close the request",
+    "detail.closedToast": "The request was closed.",
     "status.new": "New",
     "status.in_progress": "In progress",
     "status.replied": "Replied",
@@ -775,6 +807,11 @@ const shortDay = (iso) => new Intl.DateTimeFormat(locale(), { day: "numeric", mo
   .format(new Date(`${iso}T00:00:00Z`));
 function syncPeriodBar(view) {
   const bar = $("period-bar");
+  // In a list's toolbar when the list has one; above the page otherwise (overview).
+  const slot = document.querySelector(`[data-period-slot="${view}"]`);
+  const home = slot || $("period-home");
+  if (bar.parentElement !== home) (slot ? home.append(bar) : home.after(bar));
+  bar.classList.toggle("is-inline", Boolean(slot));
   bar.hidden = !isAuthed() || needsPassword() || !PERIOD_VIEWS.includes(view);
   if (bar.hidden) return;
   const p = currentPeriod(view);
@@ -784,6 +821,7 @@ function syncPeriodBar(view) {
   if (p.kind === "custom") { $("period-from").value = p.from || ""; $("period-to").value = p.to || ""; }
   $("period-range").textContent = !p.from ? t("period.allRange")
     : p.from === p.to ? shortDay(p.from) : t("period.range", { from: shortDay(p.from), to: shortDay(p.to) });
+  $("period").title = $("period-range").textContent;  // the dates, when the text is hidden in a toolbar
   // Sidebar and tab links keep the chosen period.
   const qs = periodHash();
   document.querySelectorAll("[data-view]").forEach((a) => {
@@ -872,7 +910,6 @@ async function route() {
   if (view === "unanswered") $("pager").hidden = true;
   if (view === "cases") {  // filters can come from the hash (links from the overview)
     const p = hashParams();
-    if (p.has("status")) $("filter-status").value = p.get("status");
     if (p.has("category")) $("filter-category").value = p.get("category");
   }
   try {
@@ -937,7 +974,7 @@ document.querySelectorAll("[data-export]").forEach((btn) => btn.addEventListener
     const params = new URLSearchParams(periodQuery(kind));  // the export follows the filters on screen
     params.set("lang", I18N.lang);
     if (kind === "cases") {
-      if ($("filter-status").value) params.set("case_status", $("filter-status").value);
+      for (const st of TABS[currentTab()].statuses || []) params.append("case_status", st);
       if ($("filter-category").value) params.set("category", $("filter-category").value);
     }
     const res = await fetch(`${path}?${params}`, { headers: staffHeaders() });
@@ -1048,7 +1085,9 @@ function statusSelect(c) {
     select.disabled = true;
     try {
       await api(`/api/support-cases/${c.id}`, { method: "PATCH", body: JSON.stringify({ status: select.value }) });
-      c.status = select.value; toast(t("dash.statusSaved")); loadAlerts().catch(() => {}); loadCounts().catch(() => {}); loadCases().catch(() => {});
+      casesById[c.id] = await api(`/api/support-cases/${c.id}`);
+      toast(t("dash.statusSaved")); loadAlerts().catch(() => {}); loadCounts().catch(() => {}); loadCases().catch(() => {});
+      if (openCaseId === c.id) openCase(c.id);
     } catch (err) {
       if (err.message === "auth") return authFailed();
       select.value = c.status; toast(t(isOffline(err) ? "dash.offline" : "dash.statusSaveError"));
@@ -1057,16 +1096,54 @@ function statusSelect(c) {
   return select;
 }
 
+/* Tabs: what needs the team first (oldest waiting at the top), then requests waiting for their
+   requester, then closed ones. All cases of the period are loaded once; tabs only filter and sort. */
+const TABS = {
+  needs: { statuses: ["new", "in_progress"], sort: (a, b) => (a.due_at < b.due_at ? -1 : 1) },
+  waiting: { statuses: ["replied"], sort: (a, b) => (a.replied_at > b.replied_at ? -1 : 1) },
+  closed: { statuses: ["closed"], sort: (a, b) => ((a.closed_at || a.updated_at) > (b.closed_at || b.updated_at) ? -1 : 1) },
+  all: { statuses: null, sort: (a, b) => (a.created_at > b.created_at ? -1 : 1) },
+};
+function currentTab() {
+  const p = hashParams();
+  const tab = p.get("tab") || (p.get("status") === "replied" ? "waiting" : p.get("status") === "closed" ? "closed" : "needs");
+  return TABS[tab] ? tab : "needs";
+}
+document.querySelectorAll("#case-tabs [data-tab]").forEach((b) => b.addEventListener("click", () =>
+  setHash("cases", { tab: b.dataset.tab === "needs" ? null : b.dataset.tab, status: null, category: $("filter-category").value })));
+
+const maskEmail = (v) => (v && v.includes("@") ? `${v.split("@")[0].slice(0, 1)}***@${v.split("@")[1]}` : v);
+function statusCell(c) {
+  const tag = h("span", { class: `tag st-${c.status}` }, t(`status.${c.status}`));
+  const rated = c.rating ? h("span", { class: `rated rated-${c.rating}`, title: t(c.rating === "helpful" ? "dash.ratedHelpful" : "dash.ratedNot") },
+    ic(c.rating === "helpful" ? "thumbs-up" : "thumbs-down", "icon-sm")) : null;
+  const why = c.status === "closed" && c.closed_reason ? h("span", { class: "caption" }, t(`closed.${c.closed_reason}`)) : null;
+  return h("span", { class: "status-cell" }, h("span", { class: "tag-row" }, tag, rated), why);
+}
+
+let allCases = [];
 async function loadCases() {
   const params = new URLSearchParams();
   if ($("filter-category").value) params.set("category", $("filter-category").value);
-  if ($("filter-status").value) params.set("case_status", $("filter-status").value);
-  const filtered = params.toString() !== "";
   for (const [k, v] of new URLSearchParams(periodQuery("cases"))) params.set(k, v);
   const [cases, tiers] = await Promise.all([api(`/api/support-cases?${params}`), fetch("/api/memberships").then((r) => r.json())]);
   tierNames = Object.fromEntries(tiers.map((tier) => [tier.id, tier.name]));
   casesById = Object.fromEntries(cases.map((c) => [c.id, c]));
-  $("cases-rows").replaceChildren(...cases.map((c) => h("tr", { class: c.overdue ? "overdue" : null },
+  allCases = cases;
+  drawCases();
+}
+
+function drawCases() {
+  const tab = currentTab();
+  const inTab = (name, c) => !TABS[name].statuses || TABS[name].statuses.includes(c.status);
+  document.querySelectorAll("#case-tabs [data-tab]").forEach((b) => {
+    const on = b.dataset.tab === tab;
+    b.setAttribute("aria-selected", on ? "true" : "false");
+    b.classList.toggle("is-active", on);
+    b.querySelector(".tab-count").textContent = I18N.formatNumber(allCases.filter((c) => inTab(b.dataset.tab, c)).length);
+  });
+  const cases = allCases.filter((c) => inTab(tab, c)).sort(TABS[tab].sort);
+  $("cases-rows").replaceChildren(...cases.map((c) => h("tr", { class: [c.overdue ? "overdue" : "", c.status === "closed" ? "is-closed" : ""].join(" ").trim() || null },
     h("td", { class: "q", dir: "ltr" }, h("span", { class: "tag-row" }, ref(c.id),
       c.overdue ? h("span", { class: "tag tag-overdue", title: t("dash.overdueHint"), dir: "auto" }, ic("clock-alert", "icon-sm"), t("dash.overdue")) : null,
       c.follow_up_pending ? h("span", { class: "tag tag-followup", title: t("dash.followUpHint"), dir: "auto" }, ic("message-square-plus", "icon-sm"), t("dash.followUp")) : null)),
@@ -1074,15 +1151,15 @@ async function loadCases() {
     h("td", { "data-label": t("dash.colType") }, h("span", { class: `tag cat-${c.category || "inquiry"}` }, t(`cat.${c.category || "inquiry"}`))),
     h("td", { "data-label": t("dash.colQuestion"), dir: "auto" }, c.question,
       c.summary && c.summary !== c.question ? h("span", { class: "case-summary", dir: "auto" }, c.summary) : null),
-    h("td", { "data-label": t("dash.colTier") }, tierNames[c.tier_id]?.[I18N.lang] || "—"),
-    h("td", { "data-label": t("dash.colContact"), dir: "auto", class: "contact-cell", title: c.contact || null }, c.contact || t("dash.noContact")),
-    h("td", { "data-label": t("dash.colStatus") }, statusSelect(c)),
-    h("td", { class: "act" }, h("button", { class: "btn btn-sm btn-secondary", type: "button", onclick: () => openCase(c.id) },
-      ic(c.reply ? "message-square-text" : "reply", "icon-sm"), t("dash.details"))))));
+    h("td", { "data-label": t("dash.colContact"), dir: "auto", class: "contact-cell" }, c.contact ? maskEmail(c.contact) : t("dash.noContact")),
+    h("td", { "data-label": t("dash.colStatus") }, statusCell(c)),
+    h("td", { class: "act" }, h("button", { class: `btn btn-sm ${tab === "needs" ? "btn-primary" : "btn-secondary"}`, type: "button", onclick: () => openCase(c.id) },
+      ic(tab === "needs" ? "reply" : "message-square-text", "icon-sm"), t(tab === "needs" ? "dash.reply" : "dash.details"))))));
   I18N.icons();
   $("cases-table").hidden = cases.length === 0;
   $("cases-state").hidden = cases.length > 0;
-  $("cases-state").textContent = t(filtered ? "dash.casesFilteredEmpty" : periodQuery("cases") ? "dash.casesEmptyPeriod" : "dash.casesEmpty");
+  $("cases-state").textContent = tab !== "all" && allCases.length ? t(`dash.tabEmpty.${tab}`)
+    : t($("filter-category").value ? "dash.casesFilteredEmpty" : periodQuery("cases") ? "dash.casesEmptyPeriod" : "dash.casesEmpty");
   if (cases.length) searchCases();
 }
 
@@ -1136,6 +1213,7 @@ async function openCase(id) {
   $("cd-ref").textContent = c.reference;
   $("cd-error").hidden = true;
   $("cd-text").value = "";
+  $("cd-close").hidden = c.status === "closed";
   $("cd-send").textContent = t(replyLabel(c));
   renderCase(c, null);
   if (!$("case-detail").open) $("case-detail").showModal();
@@ -1254,8 +1332,10 @@ function renderCase(c, log) {
   $("cd-body").replaceChildren(...[
     h("dl", { class: "detail-grid" },
       fact(t("detail.type"), h("span", { class: `tag cat-${cat}` }, t(`cat.${cat}`))),
-      fact(t("detail.status"), h("span", { class: "tag-row" }, t(`status.${c.status}`),
-        c.overdue ? h("span", { class: "tag tag-overdue" }, t("dash.overdue")) : null)),
+      // Status changes happen here, in the request window, never from the list.
+      fact(t("detail.status"), h("span", { class: "status-cell" }, h("span", { class: "tag-row" }, statusSelect(c),
+        c.overdue ? h("span", { class: "tag tag-overdue" }, t("dash.overdue")) : null),
+        c.status === "closed" && c.closed_reason ? h("span", { class: "caption" }, t(`closed.${c.closed_reason}`)) : null)),
       fact(t("detail.date"), relative(c.created_at)),
       fact(t("detail.due"), relative(c.due_at)),
       fact(t("detail.contact"), c.contact || t("dash.noContact"), { dir: "auto" }),
@@ -1300,10 +1380,23 @@ $("cd-reply").addEventListener("submit", async (e) => {
     btn.textContent = t(replyLabel(casesById[id] || {}));
   }
 });
+$("cd-close").addEventListener("click", async () => {
+  const id = openCaseId, btn = $("cd-close");
+  btn.disabled = true;
+  try {
+    casesById[id] = await api(`/api/support-cases/${id}`, { method: "PATCH", body: JSON.stringify({ status: "closed" }) });
+    toast(t("detail.closedToast"));
+    loadAlerts().catch(() => {}); loadCounts().catch(() => {});
+    (currentView() === "overview" ? LOADERS.overview() : loadCases()).catch(() => {});
+    await openCase(id);
+  } catch (err) {
+    if (err.message === "auth") return authFailed();
+    toast(t(isOffline(err) ? "dash.offline" : "dash.statusSaveError"));
+  } finally { btn.disabled = false; }
+});
 $("case-detail").addEventListener("close", () => { openCaseId = null; });
 
-$("filter-category").addEventListener("change", () => setHash("cases", { category: $("filter-category").value, status: $("filter-status").value }));
-$("filter-status").addEventListener("change", () => setHash("cases", { category: $("filter-category").value, status: $("filter-status").value }));
+$("filter-category").addEventListener("change", () => setHash("cases", { category: $("filter-category").value }));
 
 /* ---------- FAQ management (idea 68) ---------- */
 async function loadFaq() {

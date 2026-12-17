@@ -118,6 +118,7 @@ to its path. The association's real member registry is not connected yet.
 | `ALERT_CASE_AGE_HOURS` | `48` | Alert when "new" requests wait longer than this |
 | `ALERT_COMPLAINTS_PER_WEEK` | `3` | Alert when this many complaints arrive in 7 days |
 | `REPLY_BUSINESS_DAYS` | `2` | Expected reply time shown to visitors; "reply needed" flag after this (Fri/Sat not counted). Demo assumption |
+| `AUTO_CLOSE_DAYS` | `7` | A replied request with no word from the visitor closes on its own after this many days (`0`: never) |
 | `TRACK_MAX_FAILURES_PER_IP`, `TRACK_MAX_FAILURES_PER_CASE` | `10`, `5` | Wrong tracking attempts allowed per 15 minutes |
 | `OPENAI_API_KEY` | *(none)* | Turns on the AI agent. Without it the rule-based agent answers |
 | `LLM_MODEL` | `gpt-4.1-mini` | Model used by the agent |
@@ -267,10 +268,17 @@ database, with a line under it saying how:
 
 | Number | How it is counted |
 |---|---|
-| Questions today | `chat_events` since midnight Riyadh time (the period total is shown under it) |
+| Questions in the period | `chat_events` in the period (today's count is shown under it) |
 | Answered by the assistant | `answer` + `recommend` ÷ all chat events in the period |
 | Passed to support | `escalate` ÷ all chat events in the period |
-| Open / overdue requests | `new` + `in_progress` now; overdue = `new` past `REPLY_BUSINESS_DAYS` |
+| Need a reply / overdue | `new` + `in_progress` now; overdue = `new` past `REPLY_BUSINESS_DAYS` |
+| Waiting for the requester | `replied` now (closes on "أفادني" or after `AUTO_CLOSE_DAYS`) |
+| Closed in the period | `closed_at` in the period, split by `closed_reason`: helpful / auto / staff (legacy = closed before reasons were kept) |
+| Average time to first reply | `first_replied_at − created_at`, for requests first answered in the period |
+| Solved by the first reply | closed by "أفادني" with no follow-up ÷ closed in the period (legacy excluded) |
+| Replied on time | first reply within `REPLY_BUSINESS_DAYS` ÷ requests first answered in the period |
+| Reopened | follow-ups that reopened a closed request ÷ (closings + reopens) in the period. Lower is better |
+| Requester satisfaction | "أفادني" ÷ rated replies, with the rating rate (rated ÷ first answered) under it |
 | Verified answer rate | answers/recommendations that cite an approved source ÷ all chat events |
 | Successful handoff rate | escalations the visitor sent on as a request ÷ all escalations |
 | Registration after a recommendation | recommendations followed by "Go to the registration page" ÷ all recommendations |
@@ -301,7 +309,13 @@ exports, and kept in the URL hash (`#cases?period=7d`) so it survives a reload.
    browser's `localStorage`, polls their status, shows a timeline and the team's reply, and puts a
    dot on the icon when a new reply arrives. "تابع طلبك" adds a request from any device.
 3. Staff open a case's details (side panel), see the full text, contact, summary and history,
-   and send a reply; the status becomes "تم الرد". Each reply is a new message in the conversation
+   and send a reply; the status becomes "تم الرد". The list has tabs: **بحاجة لرد** (new and in progress,
+   oldest first), **بانتظار صاحب الطلب** (replied), **مغلقة** (greyed, with how they closed) and **الكل**;
+   the email is masked in the list and the status is changed only inside the request window
+   ("إغلاق الطلب"). **Lifecycle** (`app/lifecycle.py`, migration `0007`): "أفادني" closes the request,
+   a replied request closes on its own after `AUTO_CLOSE_DAYS`, staff can close it, and a follow-up
+   reopens a closed request as new. Process diagram (BPMN, open the `.bpmn` in any BPMN editor):
+   [English](docs/diagrams/request-lifecycle.en.png) · [العربية](docs/diagrams/request-lifecycle.ar.png). Each reply is a new message in the conversation
    (the earlier one is kept, never overwritten) and the reply box is empty again. New cases past `REPLY_BUSINESS_DAYS` are
    flagged "رد جديد مطلوب".
 4. **Notification** (`app/notify.py`, design in `app/reply_email.py`): if the visitor left an

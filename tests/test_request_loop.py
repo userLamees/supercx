@@ -84,7 +84,8 @@ def test_track_response_has_no_personal_data(client):
     for private in ("visitor@example.com", "طلب اختبار نصه خاص", "ملخص خاص", "سارة"):
         assert private not in text
     assert set(body) == {"reference", "category", "status", "created_at", "updated_at",
-                         "replied_at", "reply", "due_at", "rating", "messages", "can_follow_up"}
+                         "replied_at", "reply", "due_at", "rating", "closed_at", "closed_reason",
+                         "messages", "can_follow_up"}
 
 
 # ---------- Staff reply ----------

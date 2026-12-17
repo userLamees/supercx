@@ -196,6 +196,9 @@ class SupportCaseOut(BaseModel):
     rated_at: Optional[str] = None
     messages: list[CaseMessageOut] = []   # follow-ups and earlier replies, oldest first
     follow_up_pending: bool = False       # the visitor wrote after the latest reply
+    first_replied_at: Optional[str] = None
+    closed_at: Optional[str] = None
+    closed_reason: Optional[Literal["helpful", "auto", "staff", "legacy"]] = None
 
 
 class DigestRun(BaseModel):
@@ -235,6 +238,8 @@ class TrackResponse(BaseModel):
     reply: Optional[str] = None
     due_at: str
     rating: Optional[Literal["helpful", "not_helpful"]] = None
+    closed_at: Optional[str] = None
+    closed_reason: Optional[Literal["helpful", "auto", "staff", "legacy"]] = None
     messages: list[TrackMessage] = []     # follow-ups and earlier replies (no staff names)
     can_follow_up: bool = False           # a reply exists and the last word is the team's
 
@@ -419,6 +424,13 @@ class PreviousPeriod(BaseModel):
     handoff_success: Metric
     register_after_recommend: Metric
     satisfaction: Metric
+    closed: int = 0                 # requests closed in the period
+    closed_by: dict[str, int] = {}  # helpful | auto | staff | legacy -> count
+    first_contact_resolution: Metric = Metric(numerator=0, denominator=0)  # closed by "أفادني" with no follow-up / closed (not legacy)
+    on_time: Metric = Metric(numerator=0, denominator=0)       # first replies within the expected time / first replies
+    reopened: Metric = Metric(numerator=0, denominator=0)      # follow-ups that reopened a closed request / closings
+    rated_share: Metric = Metric(numerator=0, denominator=0)   # first-replied requests that were rated / first-replied requests
+    first_reply_hours: Optional[float] = None                  # average hours from request to the team's first reply
 
 
 class Overview(BaseModel):
@@ -439,6 +451,15 @@ class Overview(BaseModel):
     satisfaction: Metric = Metric(numerator=0, denominator=0)  # replies rated helpful / replies rated, in the period
     demo_events: int               # rows from app.seed_demo in the period
     previous: Optional[PreviousPeriod] = None  # the period just before (a whole month compares to the month before)
+    awaiting_requester: int = 0    # replied, not closed yet: waiting for the visitor (now, not limited by the period)
+    auto_close_days: int = 7       # config.AUTO_CLOSE_DAYS, for the explanation under "waiting for the requester"
+    closed: int = 0                 # requests closed in the period
+    closed_by: dict[str, int] = {}  # helpful | auto | staff | legacy -> count
+    first_contact_resolution: Metric = Metric(numerator=0, denominator=0)  # closed by "أفادني" with no follow-up / closed (not legacy)
+    on_time: Metric = Metric(numerator=0, denominator=0)       # first replies within the expected time / first replies
+    reopened: Metric = Metric(numerator=0, denominator=0)      # follow-ups that reopened a closed request / closings
+    rated_share: Metric = Metric(numerator=0, denominator=0)   # first-replied requests that were rated / first-replied requests
+    first_reply_hours: Optional[float] = None                  # average hours from request to the team's first reply
 
 
 # ---------- Staff accounts ----------

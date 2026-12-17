@@ -88,7 +88,27 @@ def staff_out(u) -> StaffOut:
                     last_login_at=_iso(u.last_login_at), demo=bool(u.demo))
 
 
+_hops_logged = False
+
+
 def _client_ip(request: Request) -> str:
+    """The visitor's address for attempt limits. Behind proxies, the entry TRUSTED_PROXY_HOPS from the
+    right of X-Forwarded-For (each proxy appends the address it saw, so a visitor can only add on the
+    left). With 0, the address uvicorn chose (--proxy-headers)."""
+    global _hops_logged
+    # Every X-Forwarded-For line, in order: a proxy may add its own line instead of appending to the
+    # visitor's, and reading only the first line would then trust what the visitor wrote.
+    forwarded = [p.strip() for line in request.headers.getlist("x-forwarded-for") for p in line.split(",") if p.strip()]
+    if not _hops_logged and forwarded:
+        # The count only, never the addresses: with no X-Forwarded-For sent by the browser, this is
+        # the number of proxies, i.e. the value for TRUSTED_PROXY_HOPS.
+        _hops_logged = True
+        logging.getLogger("uvicorn.error").info("X-Forwarded-For has %d entr%s (TRUSTED_PROXY_HOPS=%d)",
+                                         len(forwarded), "y" if len(forwarded) == 1 else "ies",
+                                         config.TRUSTED_PROXY_HOPS)
+    hops = config.TRUSTED_PROXY_HOPS
+    if hops and forwarded:
+        return forwarded[-hops] if len(forwarded) >= hops else forwarded[0]
     return request.client.host if request.client else "unknown"
 
 
@@ -319,10 +339,32 @@ def speech_synthesize(payload: SpeechRequest):
 
 
 @app.post("/api/support-cases", status_code=status.HTTP_201_CREATED)
-def create_case(payload: SupportCaseCreate, background: BackgroundTasks, session: Session = Depends(get_session)) -> dict:
+def create_case(payload: SupportCaseCreate, request: Request, background: BackgroundTasks,
+                session: Session = Depends(get_session)):
     if payload.tier_id and get_tier(payload.tier_id) is None:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Unknown tier_id")
-    data = payload.model_dump(exclude={"anonymous", "chat_event_id"})
+    if not payload.client_ref:
+        return _create_case(payload, request, background, session)
+    # One request id at a time: a duplicate sent at the same moment waits, then gets the first one's case.
+    fingerprint = payload.model_dump_json(exclude={"client_ref"})
+    with cases.recent_creates.lock(payload.client_ref):
+        earlier = cases.recent_creates.get(payload.client_ref)
+        if earlier is not None:
+            if earlier[0] != fingerprint:  # same id, different request: never answered with another case
+                return JSONResponse({"detail": {"code": "client_ref_reused"}}, status_code=status.HTTP_409_CONFLICT)
+            return earlier[1]  # the same request again (retry after a lost response): no second case
+        created = _create_case(payload, request, background, session)
+        if isinstance(created, dict):
+            cases.recent_creates.put(payload.client_ref, fingerprint, created)
+        return created
+
+
+def _create_case(payload: SupportCaseCreate, request: Request, background: BackgroundTasks, session: Session):
+    wait = cases.create_limit.hit(_client_ip(request))
+    if wait:
+        return JSONResponse({"detail": {"code": "rate_limited", "retry_after": wait}},
+                            status_code=status.HTTP_429_TOO_MANY_REQUESTS, headers={"Retry-After": str(wait)})
+    data = payload.model_dump(exclude={"anonymous", "chat_event_id", "client_ref"})
     data["category"] = payload.category.value
     data["contact"] = data["contact"] or ""  # anonymous: summary only, no reply channel
     data["question"] = redact(data["question"])  # phone numbers/emails only in `contact`, with consent
@@ -342,10 +384,11 @@ def create_case(payload: SupportCaseCreate, background: BackgroundTasks, session
         background.add_task(case_sync.deliver, sync.id)
     # Visitors only get their own case number and tracking code, never other cases or member data.
     # The tracking code is returned this once; only its hash is stored.
-    return {"id": case.id, "status": case.status, "reference": case_reference(case.id),
-            "tracking_code": code, "category": case.category, "created_at": _iso(case.created_at),
-            "due_at": _iso(cases.due_at(case.created_at)), "reply_within_days": REPLY_BUSINESS_DAYS,
-            "next_step": cases.next_step(case.category, bool(case.contact))}
+    created = {"id": case.id, "status": case.status, "reference": case_reference(case.id),
+               "tracking_code": code, "category": case.category, "created_at": _iso(case.created_at),
+               "due_at": _iso(cases.due_at(case.created_at)), "reply_within_days": REPLY_BUSINESS_DAYS,
+               "next_step": cases.next_step(case.category, bool(case.contact))}
+    return created
 
 
 def _iso(dt: Optional[datetime]) -> Optional[str]:
@@ -391,7 +434,7 @@ def tracked_case(payload: TrackRequest, request: Request, session: Session) -> S
     """The case for a case number + tracking code (or the key from a reply email's link).
     Unknown number and wrong code get the same 404;
     failed attempts are limited (per address and per case number)."""
-    ip = request.client.host if request.client else "unknown"
+    ip = _client_ip(request)
     prefix = cases.reference_prefix(payload.reference)
     wait = cases.limiter.retry_after(ip, prefix or payload.reference.lower())
     if wait:
@@ -873,10 +916,14 @@ def _target(payload: VerifySend) -> tuple[str, str, str]:
 
 
 @app.post("/api/verify/send")
-def verify_send(payload: VerifySend, session: Session = Depends(get_session)):
+def verify_send(payload: VerifySend, request: Request, session: Session = Depends(get_session)):
     channel, target, deliver_to = _target(payload)
     if not otp.email_configured():  # no email service: no code can be sent, and none is ever accepted
         return _otp_error(otp.OtpError("unavailable", 503))
+    # Each address has its own limit (otp.py); this one stops one visitor mailing many addresses.
+    wait = cases.code_send_limit.hit(_client_ip(request))
+    if wait:
+        return _otp_error(otp.OtpError("rate_limited", 429, retry_after=wait))
     try:
         otp.send_code(session, channel, target, deliver_to, payload.lang)
     except otp.OtpError as err:

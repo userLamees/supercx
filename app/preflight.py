@@ -27,6 +27,9 @@ def problems() -> list[str]:
         found.append("STAFF_ADMIN_EMAIL / STAFF_ADMIN_PASSWORD (or SUPPORT_TOKEN): no way for staff to sign in.")
     if config.SUPPORT_TOKEN and len(config.SUPPORT_TOKEN) < 24:
         found.append("SUPPORT_TOKEN: shorter than 24 characters; use a long random value.")
+    if config.ON_REPLIT and not config.TRUSTED_PROXY_HOPS:
+        found.append("TRUSTED_PROXY_HOPS: not set; a visitor can fake their address to get around attempt limits. "
+                     "Set it to N from the log line 'X-Forwarded-For has N entries' (docs/REPLIT.md, section 6).")
     if config.ON_REPLIT and not config.PUBLIC_BASE_URL:
         found.append("PUBLIC_BASE_URL: unknown; links in notifications may be wrong.")
     return found

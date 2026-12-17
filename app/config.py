@@ -44,6 +44,14 @@ AUTO_CLOSE_DAYS = int(os.getenv("AUTO_CLOSE_DAYS", "7"))
 # Public "track your request": failed attempts allowed per 15 minutes.
 TRACK_MAX_FAILURES_PER_IP = int(os.getenv("TRACK_MAX_FAILURES_PER_IP", "10"))
 TRACK_MAX_FAILURES_PER_CASE = int(os.getenv("TRACK_MAX_FAILURES_PER_CASE", "5"))
+# Per IP address (not per device: people behind one office or mobile network share an address),
+# per 15 minutes: new requests to the team, and verification codes sent to any email.
+CASES_PER_IP = max(1, int(os.getenv("CASES_PER_IP", "20")))
+VERIFY_SENDS_PER_IP = max(1, int(os.getenv("VERIFY_SENDS_PER_IP", "20")))
+# How many proxies in front of the app append to X-Forwarded-For. The visitor's address is that many
+# entries from the right, where a visitor cannot write. 0 keeps uvicorn's choice (the leftmost entry,
+# which a visitor can fake). The number to use is logged once at the first request (see main.py).
+TRUSTED_PROXY_HOPS = max(0, int(os.getenv("TRUSTED_PROXY_HOPS", "0")))
 
 # Verification codes (OTP), sent by email. With no email provider, verification is unavailable.
 OTP_SECRET = os.getenv("OTP_SECRET", "")            # HMAC key for stored hashes; random per process if unset

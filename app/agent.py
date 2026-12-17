@@ -101,8 +101,8 @@ TEXT = {
         "en": "I'll pass your request to the association's team with a ready summary so the right person can follow up.",
     },
     "verify": {
-        "ar": "لعرض بيانات عضويتك أحتاج أولًا إلى التحقق من هويتك برمز يصلك على جوالك أو بريدك.",
-        "en": "To show your membership details I first need to verify your identity with a code sent to your mobile or email.",
+        "ar": "لعرض بيانات عضويتك أحتاج أولًا إلى التحقق من هويتك برمز يصل إلى بريدك الإلكتروني.",
+        "en": "To show your membership details I first need to verify your identity with a code sent to your email.",
     },
     "greeting": {
         "ar": "أهلًا بك! أستطيع مساعدتك في العضويات والرسوم والانضمام وخدمات الجمعية. بماذا أخدمك؟",

@@ -117,6 +117,8 @@ to its path. The association's real member registry is not connected yet.
 | `OVERDUE_DIGEST`, `OVERDUE_DIGEST_HOUR` | `true`, `8` | Daily overdue alert on/off, and the hour it is sent (Riyadh time, Sunday to Thursday) |
 | `ALERT_COMPLAINTS_PER_WEEK` | `3` | Alert when this many complaints arrive in 7 days |
 | `REPLY_BUSINESS_DAYS` | `2` | Expected reply time shown to visitors; "reply needed" flag after this (Fri/Sat not counted). Demo assumption |
+| `CASES_PER_IP`, `VERIFY_SENDS_PER_IP` | `20`, `20` | New requests and verification emails allowed per IP address per 15 minutes. Per address, not per device: people on one network share it |
+| `TRUSTED_PROXY_HOPS` | `0` | Proxies in front of the app that append to `X-Forwarded-For`; the visitor's address is read that many entries from the right, where it can't be faked. Set it from the `X-Forwarded-For has N entries` log line (docs/REPLIT.md §6). `0` keeps uvicorn's choice (the leftmost entry, which a visitor can fake) |
 | `AUTO_CLOSE_DAYS` | `7` | A replied request with no word from the visitor closes on its own after this many days (`0`: never) |
 | `TRACK_MAX_FAILURES_PER_IP`, `TRACK_MAX_FAILURES_PER_CASE` | `10`, `5` | Wrong tracking attempts allowed per 15 minutes |
 | `OPENAI_API_KEY` | *(none)* | Turns on the AI agent. Without it the rule-based agent answers |

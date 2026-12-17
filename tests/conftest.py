@@ -17,6 +17,15 @@ import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 
+@pytest.fixture(autouse=True)
+def _fresh_limits():
+    """Per-address limits are in memory: each test starts with none used."""
+    from app import cases
+    for limit in (cases.create_limit, cases.code_send_limit, cases.recent_creates):
+        limit.reset()
+    yield
+
+
 @pytest.fixture()
 def client():
     from sqlmodel import SQLModel

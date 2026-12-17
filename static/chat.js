@@ -23,6 +23,22 @@ I18N.add({
     "composer.note": "{assistant} يجيب من المحتوى المعتمد للجمعية فقط، وما لا يعرفه يحوّله للفريق.",
     "typing": "{assistant} يكتب...",
     "hero.privacy": "لا نطلب بياناتك الشخصية إلا بموافقتك",
+    "privacy.link": "أين تُحفظ بياناتك؟",
+    "privacy.title": "أين تُحفظ بياناتك؟",
+    "privacy.sub": "ما نحفظه، وأين، ومن يراه.",
+    "privacy.close": "إغلاق",
+    "privacy.ok": "فهمت",
+    "privacy.chat.t": "المحادثة",
+    "privacy.chat.d": "لا نحفظ نص رسائلك. نسجّل نوع الرد فقط (إجابة، توصية، تحويل) لقياس جودة الخدمة. السؤال الذي لا نجد له إجابة يُحفظ بعد حذف الأرقام والبريد منه، ليضيف الفريق إجابته.",
+    "privacy.cases.t": "طلباتك للفريق",
+    "privacy.cases.d": "تُحفظ في قاعدة بيانات الجمعية: نص الطلب بعد حذف بياناتك الشخصية، وبريدك فقط إن وافقت على التواصل. يراها فريق الدعم وحده بعد تسجيل الدخول.",
+    "privacy.verify.t": "رمز التحقق",
+    "privacy.verify.d": "لا نحفظ بريدك ولا الرمز كما هما، بل بصيغة مشفّرة لا يمكن استرجاعها، وتُحذف خلال يوم. بيانات العضوية تُقرأ من سجل الجمعية ولا تُنسخ.",
+    "privacy.device.t": "على جهازك",
+    "privacy.device.d": "رقم الحالة ورمز المتابعة فقط، في هذا المتصفح، لتظهر طلباتك في «طلباتي». تستطيع إزالتها في أي وقت.",
+    "privacy.services.t": "خدمات خارجية",
+    "privacy.services.d": "تُرسل الرسائل البريدية عبر مزوّد البريد. وإن كان الذكاء الاصطناعي أو الصوت مفعّلًا، يُرسل سؤالك أو تسجيلك الصوتي إلى OpenAI لصياغة الإجابة فقط، ولا نحفظ التسجيل.",
+    "privacy.contact": "لحذف طلب أو بياناتك منه، أرسل طلبًا من «تواصل مع الفريق» واذكر رقم الحالة.",
     "hero.status": "حالة عضويتي",
     "hero.faq": "الأسئلة الشائعة",
     "hero.contact": "تواصل مع الفريق",
@@ -194,6 +210,22 @@ I18N.add({
     "composer.note": "{assistant} answers only from the association's approved content, and passes anything it doesn't know to the team.",
     "typing": "{assistant} is typing...",
     "hero.privacy": "We never ask for personal details without your consent",
+    "privacy.link": "Where is your data kept?",
+    "privacy.title": "Where is your data kept?",
+    "privacy.sub": "What we keep, where, and who sees it.",
+    "privacy.close": "Close",
+    "privacy.ok": "Got it",
+    "privacy.chat.t": "The chat",
+    "privacy.chat.d": "We don't keep the text of your messages. We only record the kind of reply (answer, recommendation, referral) to measure service quality. A question we can't answer is kept with numbers and emails removed, so the team can add its answer.",
+    "privacy.cases.t": "Your requests to the team",
+    "privacy.cases.d": "Kept in the association's database: the request text with your personal details removed, and your email only if you agreed to be contacted. Only the support team sees them, after signing in.",
+    "privacy.verify.t": "Verification code",
+    "privacy.verify.d": "We don't keep your email or the code as they are, only in a scrambled form that can't be reversed, deleted within a day. Membership details are read from the association's registry, not copied.",
+    "privacy.device.t": "On your device",
+    "privacy.device.d": "Only the case number and tracking code, in this browser, so your requests show in My requests. You can remove them at any time.",
+    "privacy.services.t": "Outside services",
+    "privacy.services.d": "Emails are sent through our email provider. If AI or voice is on, your question or voice recording goes to OpenAI only to write the answer, and we don't keep the recording.",
+    "privacy.contact": "To delete a request or your details in it, send a request from Contact the team with the case number.",
     "hero.status": "My membership status",
     "hero.faq": "FAQ",
     "hero.contact": "Contact the team",
@@ -731,6 +763,7 @@ function consentCard(question, reply, notice) {
       h("hr", { class: "divider" }),
       // What will be sent comes first, then its type, then the consent to send it.
       h("div", { class: "preview" }, h("span", { class: "caption" }, tl("consent.preview")), h("p", { dir: "auto" }, summary)),
+      h("button", { class: "privacy-link", type: "button", "data-privacy": true, style: "justify-self:start" }, tl("privacy.link")),
       h("div", { class: "field" }, h("label", { class: "label", for: `ct-${uid}` }, tl("consent.type")), categorySelect),
       h("label", { class: "check", for: `cs-${uid}` }, consentSummary, h("span", {}, tl("consent.summary"))),
       h("label", { class: "check", for: `cc-${uid}` }, consentContact, h("span", {}, tl("consent.contact"))),
@@ -1357,3 +1390,11 @@ loadChannels();
 initVoice();
 Requests.init();
 loadTiers().then(route);
+/* "Where is your data kept?" links open one shared dialog. */
+document.addEventListener("click", (e) => {
+  const link = e.target.closest("[data-privacy]");
+  if (!link) return;
+  e.preventDefault();
+  const dlg = document.getElementById("privacy-info");
+  if (dlg && !dlg.open) dlg.showModal();
+});

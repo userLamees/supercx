@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/tokens.css?v=19">
-  <link rel="stylesheet" href="/static/styles.css?v=22">
+  <link rel="stylesheet" href="/static/styles.css?v=23">
 </head>
 <body>
   <div class="chat-page">
@@ -41,6 +41,7 @@
           <h2 class="start-label" data-i18n="hero.start">ابدأ بسؤال</h2>
           <div class="start-grid" id="start-grid"></div>
           <p class="privacy"><i data-lucide="lock" class="icon icon-sm"></i><span data-i18n="hero.privacy">لا نطلب بياناتك الشخصية إلا بموافقتك</span></p>
+          <p class="privacy-more"><button class="privacy-link" type="button" data-privacy data-i18n="privacy.link">أين تُحفظ بياناتك؟</button></p>
         </section>
       </div>
       <p class="sr-only" id="announcer" role="status" aria-live="polite"></p>
@@ -99,6 +100,7 @@
           </form>
         </div>
         <p class="page-foot"><i data-lucide="lock" class="icon icon-sm"></i><span data-i18n="verify.privacy">لا نعرض أي بيانات شخصية قبل التحقق</span></p>
+        <p class="privacy-more"><button class="privacy-link" type="button" data-privacy data-i18n="privacy.link">أين تُحفظ بياناتك؟</button></p>
       </div>
     </main>
 
@@ -123,7 +125,7 @@
           <div class="field">
             <label class="label" for="contact-message" data-i18n="contact.message">رسالتك</label>
             <textarea class="textarea" id="contact-message" dir="auto" maxlength="2000" rows="5" data-i18n-ph="contact.messagePh"></textarea>
-            <span class="help" data-i18n="contact.messageHelp">لا تكتب بيانات شخصية في الرسالة؛ نحذف أي رقم أو بريد قبل حفظها.</span>
+            <span class="help"><span data-i18n="contact.messageHelp">لا تكتب بيانات شخصية في الرسالة؛ نحذف أي رقم أو بريد قبل حفظها.</span> <button class="privacy-link" type="button" data-privacy data-i18n="privacy.link">أين تُحفظ بياناتك؟</button></span>
           </div>
           <label class="check"><input type="checkbox" id="contact-consent"><span data-i18n="contact.consent">أوافق على إرسال رسالتي إلى فريق الجمعية</span></label>
           <label class="check"><input type="checkbox" id="contact-reply"><span data-i18n="consent.contact">أوافق على أن يتواصل معي فريق الدعم (اختياري)</span></label>
@@ -183,11 +185,29 @@
     </main>
   </div>
 
+  <dialog class="modal" id="privacy-info" aria-labelledby="privacy-title">
+    <form method="dialog" class="privacy-info">
+      <div class="modal-head">
+        <div><h2 id="privacy-title" data-i18n="privacy.title">أين تُحفظ بياناتك؟</h2><p data-i18n="privacy.sub"></p></div>
+        <button class="icon-btn" value="close" data-i18n-aria="privacy.close" aria-label="إغلاق"><i data-lucide="x" class="icon"></i></button>
+      </div>
+      <ul class="privacy-list">
+          <li><i data-lucide="message-circle" class="icon"></i><div><h3 data-i18n="privacy.chat.t"></h3><p data-i18n="privacy.chat.d"></p></div></li>
+          <li><i data-lucide="inbox" class="icon"></i><div><h3 data-i18n="privacy.cases.t"></h3><p data-i18n="privacy.cases.d"></p></div></li>
+          <li><i data-lucide="shield-check" class="icon"></i><div><h3 data-i18n="privacy.verify.t"></h3><p data-i18n="privacy.verify.d"></p></div></li>
+          <li><i data-lucide="smartphone" class="icon"></i><div><h3 data-i18n="privacy.device.t"></h3><p data-i18n="privacy.device.d"></p></div></li>
+          <li><i data-lucide="cloud" class="icon"></i><div><h3 data-i18n="privacy.services.t"></h3><p data-i18n="privacy.services.d"></p></div></li>
+      </ul>
+      <p class="caption" data-i18n="privacy.contact"></p>
+      <div class="modal-actions"><button class="btn btn-secondary" value="close" data-i18n="privacy.ok">فهمت</button></div>
+    </form>
+  </dialog>
+
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="/static/brand.js?v=19"></script>
-  <script src="/static/i18n.js?v=19"></script>
+  <script src="/static/i18n.js?v=20"></script>
   <script src="/static/requests.js?v=21"></script>
   <script src="/static/tiers.js?v=19"></script>
-  <script src="/static/chat.js?v=21"></script>
+  <script src="/static/chat.js?v=22"></script>
 </body>
 </html>

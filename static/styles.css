@@ -744,6 +744,13 @@ dialog.drawer {
 .kpi-how, .panel-how { font-size: var(--fs-caption); color: var(--c-meta); line-height: var(--lh); }
 .kpi-danger .kpi-value { color: var(--c-danger); }
 .kpi-link { font-size: var(--fs-footnote); font-weight: 500; color: var(--c-link); }
+/* Change from the previous period: green when it moved the good way, red when the bad way. */
+.compare-note { display: flex; align-items: center; gap: var(--s-1); margin: 0 0 var(--s-3); color: var(--c-text-2); }
+.delta { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; font-size: var(--fs-caption); color: var(--c-meta); }
+.delta bdi { font-weight: 700; font-variant-numeric: tabular-nums; }
+.delta-good bdi, .delta-good .icon { color: var(--c-success); }
+.delta-bad bdi, .delta-bad .icon { color: var(--c-danger); }
+.delta-neutral bdi, .delta-neutral .icon { color: var(--c-heading); }
 .panel-head > div { display: grid; gap: var(--s-1); }
 .legend { display: flex; flex-wrap: wrap; gap: var(--s-4); font-size: var(--fs-caption); color: var(--c-text-2); }
 .legend span { display: inline-flex; align-items: center; gap: var(--s-1); }

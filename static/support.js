@@ -151,6 +151,8 @@ I18N.add({
     "period.today": "اليوم",
     "period.7d": "آخر 7 أيام",
     "period.30d": "آخر 30 يومًا",
+    "period.month": "هذا الشهر",
+    "period.lastMonth": "الشهر الماضي",
     "period.custom": "مدة مخصصة",
     "period.from": "من",
     "period.to": "إلى",
@@ -465,6 +467,8 @@ I18N.add({
     "period.today": "Today",
     "period.7d": "Last 7 days",
     "period.30d": "Last 30 days",
+    "period.month": "This month",
+    "period.lastMonth": "Last month",
     "period.custom": "Custom range",
     "period.from": "From",
     "period.to": "To",
@@ -736,6 +740,12 @@ function currentPeriod(view = currentView()) {
   if (kind === "today") return { kind, from: today, to: today };
   if (kind === "7d") return { kind, from: shiftDay(today, -6), to: today };
   if (kind === "30d") return { kind, from: shiftDay(today, -29), to: today };
+  // This month so far, and the whole month before (the overview compares each with the month before it).
+  if (kind === "month") return { kind, from: `${today.slice(0, 8)}01`, to: today };
+  if (kind === "lastMonth") {
+    const end = shiftDay(`${today.slice(0, 8)}01`, -1);
+    return { kind, from: `${end.slice(0, 8)}01`, to: end };
+  }
   if (kind === "custom") {
     const from = p.get("from"), to = p.get("to");
     if (ISO_DAY.test(from || "") && ISO_DAY.test(to || "") && from <= to) return { kind, from, to };

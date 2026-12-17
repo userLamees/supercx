@@ -408,6 +408,19 @@ class OverviewQuestion(BaseModel):
     last_seen: str
 
 
+class PreviousPeriod(BaseModel):
+    """The same numbers for the period just before, to show the change ("↑ 6 points")."""
+    date_from: str
+    date_to: str
+    questions: int
+    answered: Metric
+    escalated: Metric
+    verified_answers: Metric
+    handoff_success: Metric
+    register_after_recommend: Metric
+    satisfaction: Metric
+
+
 class Overview(BaseModel):
     date_from: str
     date_to: str
@@ -425,6 +438,7 @@ class Overview(BaseModel):
     register_after_recommend: Metric  # recommendations followed by a registration click / recommendations
     satisfaction: Metric = Metric(numerator=0, denominator=0)  # replies rated helpful / replies rated, in the period
     demo_events: int               # rows from app.seed_demo in the period
+    previous: Optional[PreviousPeriod] = None  # the period just before (a whole month compares to the month before)
 
 
 # ---------- Staff accounts ----------

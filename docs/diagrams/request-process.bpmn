@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_supercx" targetNamespace="https://github.com/userLamees/supercx">
+<bpmn:collaboration id="Collab"><bpmn:participant id="Pool" name="SuperCX: دورة طلب الزائر" processRef="Process_request"/></bpmn:collaboration>
+<bpmn:process id="Process_request" isExecutable="false">
+<bpmn:laneSet id="LaneSet">
+<bpmn:lane id="lane_v" name="الزائر"><bpmn:flowNodeRef>start</bpmn:flowNodeRef><bpmn:flowNodeRef>consent</bpmn:flowNodeRef><bpmn:flowNodeRef>agreed</bpmn:flowNodeRef><bpmn:flowNodeRef>notsent</bpmn:flowNodeRef><bpmn:flowNodeRef>read</bpmn:flowNodeRef><bpmn:flowNodeRef>helped</bpmn:flowNodeRef><bpmn:flowNodeRef>rate</bpmn:flowNodeRef><bpmn:flowNodeRef>done</bpmn:flowNodeRef><bpmn:flowNodeRef>follow</bpmn:flowNodeRef></bpmn:lane>
+<bpmn:lane id="lane_s" name="SuperCX (النظام)"><bpmn:flowNodeRef>search</bpmn:flowNodeRef><bpmn:flowNodeRef>found</bpmn:flowNodeRef><bpmn:flowNodeRef>answer</bpmn:flowNodeRef><bpmn:flowNodeRef>answered</bpmn:flowNodeRef><bpmn:flowNodeRef>log</bpmn:flowNodeRef><bpmn:flowNodeRef>create</bpmn:flowNodeRef><bpmn:flowNodeRef>toteam</bpmn:flowNodeRef><bpmn:flowNodeRef>notify</bpmn:flowNodeRef><bpmn:flowNodeRef>reopen</bpmn:flowNodeRef><bpmn:flowNodeRef>timer</bpmn:flowNodeRef><bpmn:flowNodeRef>digest</bpmn:flowNodeRef><bpmn:flowNodeRef>digestend</bpmn:flowNodeRef></bpmn:lane>
+<bpmn:lane id="lane_t" name="فريق الجمعية"><bpmn:flowNodeRef>reply</bpmn:flowNodeRef></bpmn:lane>
+</bpmn:laneSet>
+<bpmn:startEvent id="start" name="سؤال من الزائر"><bpmn:outgoing>f1</bpmn:outgoing></bpmn:startEvent>
+<bpmn:serviceTask id="search" name="يبحث في المحتوى المعتمد"><bpmn:incoming>f1</bpmn:incoming><bpmn:outgoing>f2</bpmn:outgoing></bpmn:serviceTask>
+<bpmn:exclusiveGateway id="found" name="وجد مصدرًا قريبًا؟"><bpmn:incoming>f2</bpmn:incoming><bpmn:outgoing>f3</bpmn:outgoing><bpmn:outgoing>f5</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:serviceTask id="answer" name="يجيب مع ذكر المصدر"><bpmn:incoming>f3</bpmn:incoming><bpmn:outgoing>f4</bpmn:outgoing></bpmn:serviceTask>
+<bpmn:endEvent id="answered" name="أُجيب الزائر"><bpmn:incoming>f4</bpmn:incoming></bpmn:endEvent>
+<bpmn:serviceTask id="log" name="يسجل السؤال غير المجاب ويعرض التحويل"><bpmn:incoming>f5</bpmn:incoming><bpmn:outgoing>f6</bpmn:outgoing></bpmn:serviceTask>
+<bpmn:userTask id="consent" name="يراجع الملخص ويوافق على الإرسال"><bpmn:incoming>f6</bpmn:incoming><bpmn:outgoing>f7</bpmn:outgoing></bpmn:userTask>
+<bpmn:exclusiveGateway id="agreed" name="وافق؟"><bpmn:incoming>f7</bpmn:incoming><bpmn:outgoing>f8</bpmn:outgoing><bpmn:outgoing>f9</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:endEvent id="notsent" name="لم يُرسل"><bpmn:incoming>f8</bpmn:incoming></bpmn:endEvent>
+<bpmn:serviceTask id="create" name="ينشئ الطلب ويحذف البيانات الشخصية ويعطي رقم الحالة"><bpmn:incoming>f9</bpmn:incoming><bpmn:outgoing>f10</bpmn:outgoing></bpmn:serviceTask>
+<bpmn:sendTask id="toteam" name="يرسل الطلب إلى بريد الفريق"><bpmn:incoming>f10</bpmn:incoming><bpmn:outgoing>f11</bpmn:outgoing></bpmn:sendTask>
+<bpmn:userTask id="reply" name="يرد على الطلب من اللوحة"><bpmn:incoming>f11</bpmn:incoming><bpmn:incoming>f19</bpmn:incoming><bpmn:outgoing>f12</bpmn:outgoing></bpmn:userTask>
+<bpmn:sendTask id="notify" name="يرسل للزائر بريد: وصل رد"><bpmn:incoming>f12</bpmn:incoming><bpmn:outgoing>f13</bpmn:outgoing></bpmn:sendTask>
+<bpmn:userTask id="read" name="يقرأ الرد في طلباتي"><bpmn:incoming>f13</bpmn:incoming><bpmn:outgoing>f14</bpmn:outgoing></bpmn:userTask>
+<bpmn:exclusiveGateway id="helped" name="أفاده الرد؟"><bpmn:incoming>f14</bpmn:incoming><bpmn:outgoing>f15</bpmn:outgoing><bpmn:outgoing>f17</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:userTask id="rate" name="يقيّم: أفادني"><bpmn:incoming>f15</bpmn:incoming><bpmn:outgoing>f16</bpmn:outgoing></bpmn:userTask>
+<bpmn:endEvent id="done" name="اكتمل الطلب"><bpmn:incoming>f16</bpmn:incoming></bpmn:endEvent>
+<bpmn:userTask id="follow" name="يقيّم: لم يفدني، ويكتب متابعة"><bpmn:incoming>f17</bpmn:incoming><bpmn:outgoing>f18</bpmn:outgoing></bpmn:userTask>
+<bpmn:serviceTask id="reopen" name="يعيد الطلب جديدًا بوسم متابعة وموعد رد جديد"><bpmn:incoming>f18</bpmn:incoming><bpmn:outgoing>f19</bpmn:outgoing></bpmn:serviceTask>
+<bpmn:startEvent id="timer" name="كل يوم عمل، 8 صباحًا"><bpmn:outgoing>f20</bpmn:outgoing><bpmn:timerEventDefinition id="TimerDef"><bpmn:timeCycle>0 8 * * 0-4 (Asia/Riyadh)</bpmn:timeCycle></bpmn:timerEventDefinition></bpmn:startEvent>
+<bpmn:sendTask id="digest" name="يرسل للفريق قائمة الطلبات المتأخرة"><bpmn:incoming>f20</bpmn:incoming><bpmn:outgoing>f21</bpmn:outgoing></bpmn:sendTask>
+<bpmn:endEvent id="digestend" name="أُرسل التنبيه"><bpmn:incoming>f21</bpmn:incoming></bpmn:endEvent>
+<bpmn:sequenceFlow id="f1" sourceRef="start" targetRef="search"/>
+<bpmn:sequenceFlow id="f2" sourceRef="search" targetRef="found"/>
+<bpmn:sequenceFlow id="f3" name="نعم" sourceRef="found" targetRef="answer"/>
+<bpmn:sequenceFlow id="f4" sourceRef="answer" targetRef="answered"/>
+<bpmn:sequenceFlow id="f5" name="لا" sourceRef="found" targetRef="log"/>
+<bpmn:sequenceFlow id="f6" sourceRef="log" targetRef="consent"/>
+<bpmn:sequenceFlow id="f7" sourceRef="consent" targetRef="agreed"/>
+<bpmn:sequenceFlow id="f8" name="لا" sourceRef="agreed" targetRef="notsent"/>
+<bpmn:sequenceFlow id="f9" name="نعم" sourceRef="agreed" targetRef="create"/>
+<bpmn:sequenceFlow id="f10" sourceRef="create" targetRef="toteam"/>
+<bpmn:sequenceFlow id="f11" sourceRef="toteam" targetRef="reply"/>
+<bpmn:sequenceFlow id="f12" sourceRef="reply" targetRef="notify"/>
+<bpmn:sequenceFlow id="f13" sourceRef="notify" targetRef="read"/>
+<bpmn:sequenceFlow id="f14" sourceRef="read" targetRef="helped"/>
+<bpmn:sequenceFlow id="f15" name="نعم" sourceRef="helped" targetRef="rate"/>
+<bpmn:sequenceFlow id="f16" sourceRef="rate" targetRef="done"/>
+<bpmn:sequenceFlow id="f17" name="لا" sourceRef="helped" targetRef="follow"/>
+<bpmn:sequenceFlow id="f18" sourceRef="follow" targetRef="reopen"/>
+<bpmn:sequenceFlow id="f19" sourceRef="reopen" targetRef="reply"/>
+<bpmn:sequenceFlow id="f20" sourceRef="timer" targetRef="digest"/>
+<bpmn:sequenceFlow id="f21" sourceRef="digest" targetRef="digestend"/>
+<bpmn:textAnnotation id="note_log"><bpmn:text>يظهر للفريق في الأسئلة غير المجابة فيضيف إجابته، ويجيب عنه المساعد بعدها فورًا</bpmn:text></bpmn:textAnnotation>
+<bpmn:association id="assoc_log" sourceRef="log" targetRef="note_log"/>
+<bpmn:textAnnotation id="note_limit"><bpmn:text>متابعة واحدة حتى يرد الفريق، وبحد أقصى 5</bpmn:text></bpmn:textAnnotation>
+<bpmn:association id="assoc_limit" sourceRef="follow" targetRef="note_limit"/>
+</bpmn:process>
+<bpmndi:BPMNDiagram id="Diagram"><bpmndi:BPMNPlane id="Plane" bpmnElement="Collab">
+<bpmndi:BPMNShape id="Pool_di" bpmnElement="Pool" isHorizontal="true"><dc:Bounds x="100" y="60" width="2180" height="720"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="lane_v_di" bpmnElement="lane_v" isHorizontal="true"><dc:Bounds x="130" y="60" width="2150" height="280"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="lane_s_di" bpmnElement="lane_s" isHorizontal="true"><dc:Bounds x="130" y="340" width="2150" height="260"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="lane_t_di" bpmnElement="lane_t" isHorizontal="true"><dc:Bounds x="130" y="600" width="2150" height="180"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="start_di" bpmnElement="start"><dc:Bounds x="182" y="152" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="150" y="192" width="100" height="27"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="search_di" bpmnElement="search"><dc:Bounds x="270" y="380" width="120" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="found_di" bpmnElement="found" isMarkerVisible="true"><dc:Bounds x="465" y="395" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="435" y="362" width="110" height="27"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="answer_di" bpmnElement="answer"><dc:Bounds x="580" y="490" width="120" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="answered_di" bpmnElement="answered"><dc:Bounds x="772" y="512" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="740" y="552" width="100" height="27"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="log_di" bpmnElement="log"><dc:Bounds x="580" y="380" width="120" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="consent_di" bpmnElement="consent"><dc:Bounds x="740" y="130" width="120" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="agreed_di" bpmnElement="agreed" isMarkerVisible="true"><dc:Bounds x="935" y="145" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="905" y="112" width="110" height="27"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="notsent_di" bpmnElement="notsent"><dc:Bounds x="1062" y="152" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="1030" y="192" width="100" height="27"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="create_di" bpmnElement="create"><dc:Bounds x="1050" y="380" width="120" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="toteam_di" bpmnElement="toteam"><dc:Bounds x="1200" y="380" width="120" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="reply_di" bpmnElement="reply"><dc:Bounds x="1360" y="650" width="120" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="notify_di" bpmnElement="notify"><dc:Bounds x="1520" y="380" width="120" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="read_di" bpmnElement="read"><dc:Bounds x="1680" y="130" width="120" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="helped_di" bpmnElement="helped" isMarkerVisible="true"><dc:Bounds x="1875" y="145" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="1845" y="112" width="110" height="27"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="rate_di" bpmnElement="rate"><dc:Bounds x="1990" y="130" width="120" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="done_di" bpmnElement="done"><dc:Bounds x="2182" y="152" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="2150" y="192" width="100" height="27"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="follow_di" bpmnElement="follow"><dc:Bounds x="1840" y="250" width="120" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="reopen_di" bpmnElement="reopen"><dc:Bounds x="1360" y="490" width="120" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="timer_di" bpmnElement="timer"><dc:Bounds x="162" y="512" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="130" y="552" width="100" height="27"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="digest_di" bpmnElement="digest"><dc:Bounds x="240" y="490" width="120" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="digestend_di" bpmnElement="digestend"><dc:Bounds x="392" y="512" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="360" y="552" width="100" height="27"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNEdge id="f1_di" bpmnElement="f1"><di:waypoint x="218" y="170"/><di:waypoint x="330" y="170"/><di:waypoint x="330" y="380"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f2_di" bpmnElement="f2"><di:waypoint x="390" y="420"/><di:waypoint x="465" y="420"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f3_di" bpmnElement="f3"><di:waypoint x="490" y="445"/><di:waypoint x="490" y="530"/><di:waypoint x="580" y="530"/><bpmndi:BPMNLabel><dc:Bounds x="496" y="449" width="30" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f4_di" bpmnElement="f4"><di:waypoint x="700" y="530"/><di:waypoint x="772" y="530"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f5_di" bpmnElement="f5"><di:waypoint x="515" y="420"/><di:waypoint x="580" y="420"/><bpmndi:BPMNLabel><dc:Bounds x="521" y="424" width="30" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f6_di" bpmnElement="f6"><di:waypoint x="640" y="380"/><di:waypoint x="640" y="170"/><di:waypoint x="740" y="170"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f7_di" bpmnElement="f7"><di:waypoint x="860" y="170"/><di:waypoint x="935" y="170"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f8_di" bpmnElement="f8"><di:waypoint x="985" y="170"/><di:waypoint x="1062" y="170"/><bpmndi:BPMNLabel><dc:Bounds x="991" y="174" width="30" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f9_di" bpmnElement="f9"><di:waypoint x="960" y="195"/><di:waypoint x="960" y="420"/><di:waypoint x="1050" y="420"/><bpmndi:BPMNLabel><dc:Bounds x="966" y="199" width="30" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f10_di" bpmnElement="f10"><di:waypoint x="1170" y="420"/><di:waypoint x="1200" y="420"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f11_di" bpmnElement="f11"><di:waypoint x="1260" y="460"/><di:waypoint x="1260" y="690"/><di:waypoint x="1360" y="690"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f12_di" bpmnElement="f12"><di:waypoint x="1480" y="690"/><di:waypoint x="1580" y="690"/><di:waypoint x="1580" y="460"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f13_di" bpmnElement="f13"><di:waypoint x="1640" y="420"/><di:waypoint x="1740" y="420"/><di:waypoint x="1740" y="210"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f14_di" bpmnElement="f14"><di:waypoint x="1800" y="170"/><di:waypoint x="1875" y="170"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f15_di" bpmnElement="f15"><di:waypoint x="1925" y="170"/><di:waypoint x="1990" y="170"/><bpmndi:BPMNLabel><dc:Bounds x="1931" y="174" width="30" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f16_di" bpmnElement="f16"><di:waypoint x="2110" y="170"/><di:waypoint x="2182" y="170"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f17_di" bpmnElement="f17"><di:waypoint x="1900" y="195"/><di:waypoint x="1900" y="250"/><bpmndi:BPMNLabel><dc:Bounds x="1906" y="199" width="30" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f18_di" bpmnElement="f18"><di:waypoint x="1900" y="330"/><di:waypoint x="1900" y="530"/><di:waypoint x="1480" y="530"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f19_di" bpmnElement="f19"><di:waypoint x="1420" y="570"/><di:waypoint x="1420" y="650"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f20_di" bpmnElement="f20"><di:waypoint x="198" y="530"/><di:waypoint x="240" y="530"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f21_di" bpmnElement="f21"><di:waypoint x="360" y="530"/><di:waypoint x="392" y="530"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNShape id="note_log_di" bpmnElement="note_log"><dc:Bounds x="720" y="250" width="200" height="70"/></bpmndi:BPMNShape>
+<bpmndi:BPMNEdge id="assoc_log_di" bpmnElement="assoc_log"><di:waypoint x="700" y="400"/><di:waypoint x="760" y="320"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNShape id="note_limit_di" bpmnElement="note_limit"><dc:Bounds x="2010" y="265" width="190" height="50"/></bpmndi:BPMNShape>
+<bpmndi:BPMNEdge id="assoc_limit_di" bpmnElement="assoc_limit"><di:waypoint x="1960" y="290"/><di:waypoint x="2010" y="290"/></bpmndi:BPMNEdge>
+</bpmndi:BPMNPlane></bpmndi:BPMNDiagram></bpmn:definitions>

@@ -141,3 +141,39 @@ def test_staff_counts(client):
     add(SupportCase(question="q", language="ar", contact=""),
         SupportCase(question="q", language="ar", contact="", status="closed"))
     assert client.get("/api/staff/counts", headers=STAFF).json() == {"new_cases": 1}
+
+
+# ---------- Comparison with the previous period ----------
+@pytest.mark.parametrize("first,last,prev", [
+    ("2026-12-01", "2026-12-17", ("2026-11-01", "2026-11-17")),   # this month so far: same days last month
+    ("2026-11-01", "2026-11-30", ("2026-10-01", "2026-10-31")),   # a whole month: the whole month before
+    ("2026-03-01", "2026-03-31", ("2026-02-01", "2026-02-28")),   # months of different lengths
+    ("2027-01-01", "2027-01-10", ("2026-12-01", "2026-12-10")),   # across the year
+    ("2026-03-01", "2026-03-30", ("2026-02-01", "2026-02-28")),   # never past the end of the shorter month
+    ("2026-12-11", "2026-12-17", ("2026-12-04", "2026-12-10")),   # 7 days: the 7 days before
+    ("2026-12-17", "2026-12-17", ("2026-12-16", "2026-12-16")),   # one day: the day before
+])
+def test_previous_period(first, last, prev):
+    from datetime import date
+    from app.overview import previous_period
+    got = previous_period(date.fromisoformat(first), date.fromisoformat(last))
+    assert tuple(d.isoformat() for d in got) == prev
+
+
+def test_overview_compares_with_the_previous_period(client):
+    # This week: 3 answers out of 4. The week before: 1 answer out of 4.
+    add(ev("answer", sourced=True), ev("answer", sourced=True), ev("answer"), ev("escalate"),
+        ev("answer", days_ago=8, sourced=True), ev("escalate", days_ago=8), ev("escalate", days_ago=9),
+        ev("escalate", days_ago=10), ev("answer", days_ago=20))  # outside both weeks
+    o = client.get(f"/api/overview?date_from={day(6)}&date_to={day()}", headers=STAFF).json()
+    prev = o["previous"]
+    assert (prev["date_from"], prev["date_to"]) == (day(13), day(7))
+    assert (o["questions"], prev["questions"]) == (4, 4)
+    assert o["answered"]["value"] == 75.0 and prev["answered"]["value"] == 25.0
+    assert prev["escalated"]["numerator"] == 3 and prev["verified_answers"]["numerator"] == 1
+
+
+def test_previous_period_with_no_data_has_no_rates(client):
+    add(ev("answer"))
+    prev = client.get("/api/overview", headers=STAFF).json()["previous"]
+    assert prev["questions"] == 0 and prev["answered"]["value"] is None and prev["satisfaction"]["value"] is None

@@ -1,5 +1,6 @@
 """Staff overview: date periods (Riyadh calendar days) and the numbers on the overview page.
 Every number is counted from the database; nothing is estimated."""
+import calendar
 from datetime import date, datetime, time, timedelta, timezone
 from typing import Optional
 
@@ -8,7 +9,7 @@ from sqlmodel import Session, func, select
 
 from .cases import RIYADH, case_reference, is_overdue
 from .db import ChatEvent, FaqItem, SupportCase, UnansweredQuestion
-from .schemas import (CaseStatus, DayCount, Metric, Overview, OverviewCase, OverviewQuestion)
+from .schemas import (CaseStatus, DayCount, Metric, Overview, OverviewCase, OverviewQuestion, PreviousPeriod)
 
 CHART_DAYS = 14
 MAX_RANGE_DAYS = 366
@@ -86,12 +87,26 @@ def faq_source_titles(session: Session) -> set[str]:
     return titles
 
 
-def build(session: Session, p: Period) -> Overview:
-    last = p.last or today()
-    first = p.first or last - timedelta(days=6)  # default: the last 7 days
-    p = Period(first, last)
-    in_range = p.where(ChatEvent.at)
+def _month_end(day: date) -> date:
+    return day.replace(day=calendar.monthrange(day.year, day.month)[1])
 
+
+def previous_period(first: date, last: date) -> tuple[date, date]:
+    """The period to compare with. A period that starts on the 1st compares with the same days of
+    the month before (a whole month with the whole month before: 1-17 Dec with 1-17 Nov, December
+    with November). Any other period compares with the same number of days just before it."""
+    if first.day == 1 and first.year == last.year and first.month == last.month:
+        prev_first = (first - timedelta(days=1)).replace(day=1)
+        if last == _month_end(last):
+            return prev_first, _month_end(prev_first)
+        return prev_first, min(prev_first + (last - first), _month_end(prev_first))
+    days = (last - first).days + 1
+    return first - timedelta(days=days), first - timedelta(days=1)
+
+
+def _rates(session: Session, p: Period) -> dict:
+    """The period's numbers that can be compared with another period."""
+    in_range = p.where(ChatEvent.at)
     total = _count(session, *in_range)
     answered = _count(session, *in_range, ChatEvent.action.in_(["answer", "recommend"]))
     escalated = _count(session, *in_range, ChatEvent.action == "escalate")
@@ -99,7 +114,24 @@ def build(session: Session, p: Period) -> Overview:
     handed_off = _count(session, *in_range, ChatEvent.action == "escalate", ChatEvent.case_created == True)  # noqa: E712
     recommended = _count(session, *in_range, ChatEvent.action == "recommend")
     registered = _count(session, *in_range, ChatEvent.action == "recommend", ChatEvent.register_clicked == True)  # noqa: E712
-    demo = _count(session, *in_range, ChatEvent.demo == True)  # noqa: E712
+    # Visitors' verdicts on the team's replies, rated in the period.
+    rated = session.exec(select(SupportCase.rating).where(SupportCase.rating.is_not(None),
+                                                          *p.where(SupportCase.rated_at))).all()
+    return dict(questions=total, answered=_metric(answered, total), escalated=_metric(escalated, total),
+                verified_answers=_metric(sourced, total), handoff_success=_metric(handed_off, escalated),
+                register_after_recommend=_metric(registered, recommended),
+                satisfaction=_metric(sum(r == "helpful" for r in rated), len(rated)))
+
+
+def build(session: Session, p: Period) -> Overview:
+    last = p.last or today()
+    first = p.first or last - timedelta(days=6)  # default: the last 7 days
+    p = Period(first, last)
+    rates = _rates(session, p)
+    prev_first, prev_last = previous_period(first, last)
+    previous = PreviousPeriod(date_from=prev_first.isoformat(), date_to=prev_last.isoformat(),
+                              **_rates(session, Period(prev_first, prev_last)))
+    demo = _count(session, *p.where(ChatEvent.at), ChatEvent.demo == True)  # noqa: E712
     t = today()
     questions_today = _count(session, *Period(t, t).where(ChatEvent.at))
 
@@ -120,10 +152,6 @@ def build(session: Session, p: Period) -> Overview:
         SupportCase.status.in_([CaseStatus.new, CaseStatus.in_progress]))).all()
     overdue = sum(is_overdue(since or created, st) for created, since, st in open_rows)
 
-    # Visitors' verdicts on the team's replies, rated in the period.
-    rated = session.exec(select(SupportCase.rating).where(SupportCase.rating.is_not(None),
-                                                          *p.where(SupportCase.rated_at))).all()
-
     top = session.exec(select(UnansweredQuestion).where(
         UnansweredQuestion.resolved == False, *p.where(UnansweredQuestion.last_seen))  # noqa: E712
         .order_by(UnansweredQuestion.count.desc(), UnansweredQuestion.last_seen.desc()).limit(5)).all()
@@ -132,13 +160,10 @@ def build(session: Session, p: Period) -> Overview:
 
     return Overview(
         date_from=first.isoformat(), date_to=last.isoformat(),
-        questions=total, questions_today=questions_today,
-        answered=_metric(answered, total), escalated=_metric(escalated, total),
+        questions_today=questions_today,
         open_cases=len(open_rows), overdue_cases=overdue, daily=daily,
         top_unanswered=[OverviewQuestion(id=q.id, question=q.question, count=q.count, last_seen=_iso(q.last_seen)) for q in top],
         recent_cases=[OverviewCase(id=c.id, reference=case_reference(c.id), created_at=_iso(c.created_at),
                                    category=c.category or "inquiry", status=c.status,
                                    overdue=is_overdue(c.awaiting_since or c.created_at, c.status)) for c in recent],
-        verified_answers=_metric(sourced, total), handoff_success=_metric(handed_off, escalated),
-        register_after_recommend=_metric(registered, recommended), demo_events=demo,
-        satisfaction=_metric(sum(r == "helpful" for r in rated), len(rated)))
+        demo_events=demo, previous=previous, **rates)

@@ -67,6 +67,14 @@ window.Overview = (function () {
       "ov.register": "الانتقال للتسجيل بعد التوصية",
       "ov.registerHow": "توصيات ضغط بعدها المستخدم «انتقل لصفحة التسجيل» ÷ كل التوصيات ({a} من {b}).",
       "ov.noData": "لا بيانات",
+      "ov.periodQuestions": "أسئلة الفترة",
+      "ov.periodQuestionsHow": "رسائل المحادثة في الفترة المختارة. اليوم: {n}.",
+      "ov.compare": "المقارنة مع الفترة السابقة: {range}",
+      "ov.d.points": "{sign}{n} نقطة",
+      "ov.d.pct": "{sign}{n}٪",
+      "ov.d.same": "بلا تغيير",
+      "ov.d.none": "لا بيانات للمقارنة",
+      "ov.d.vs": "عن الفترة السابقة ({v})",
     },
     en: {
       "ov.title": "Overview",
@@ -130,6 +138,14 @@ window.Overview = (function () {
       "ov.register": "Registration after a recommendation",
       "ov.registerHow": "Recommendations followed by a “Go to the registration page” click ÷ all recommendations ({a} of {b}).",
       "ov.noData": "No data",
+      "ov.periodQuestions": "Questions in the period",
+      "ov.periodQuestionsHow": "Chat messages in the selected period. Today: {n}.",
+      "ov.compare": "Compared with the previous period: {range}",
+      "ov.d.points": "{sign}{n} pts",
+      "ov.d.pct": "{sign}{n}%",
+      "ov.d.same": "No change",
+      "ov.d.none": "Nothing to compare with",
+      "ov.d.vs": "vs the previous period ({v})",
     },
   });
 
@@ -139,10 +155,31 @@ window.Overview = (function () {
   const dayLabel = (iso, opts) => new Intl.DateTimeFormat(I18N.lang === "ar" ? "ar-u-ca-gregory-nu-latn" : "en-GB",
     { timeZone: "UTC", ...opts }).format(new Date(`${iso}T00:00:00Z`));
 
+  /* The change from the previous period. Rates change by percentage points, counts by percent.
+     `better` says which direction is good ("up", "down", or "none" for a plain count) so the colour
+     means the same everywhere. */
+  function delta(now, before, { rate = true, better = "up" } = {}) {
+    const a = rate ? now.value : now, b = rate ? before.value : before;
+    if (a == null || b == null || (!rate && b === 0)) {
+      return h("span", { class: "delta delta-none" }, t("ov.d.none"));
+    }
+    const diff = rate ? Math.round((a - b) * 10) / 10 : Math.round((100 * (a - b)) / b);
+    const was = rate ? pct(before) : num(before);
+    if (diff === 0) return h("span", { class: "delta delta-same" }, `${t("ov.d.same")} · ${t("ov.d.vs", { v: was })}`);
+    const up = diff > 0;
+    const tone = better === "none" ? "delta-neutral" : up === (better === "up") ? "delta-good" : "delta-bad";
+    const n = new Intl.NumberFormat(I18N.lang === "ar" ? "ar-u-nu-latn" : "en-US", { maximumFractionDigits: 1 }).format(Math.abs(diff));
+    const text = t(rate ? "ov.d.points" : "ov.d.pct", { sign: up ? "+" : "−", n });
+    return h("span", { class: `delta ${tone}` },
+      ic(up ? "trending-up" : "trending-down", "icon-sm"),
+      h("bdi", { dir: "ltr" }, text), ` ${t("ov.d.vs", { v: was })}`);
+  }
+
   function kpi(label, value, how, extra = {}) {
     return h("div", { class: `kpi${extra.tone ? ` kpi-${extra.tone}` : ""}` },
       h("span", { class: "kpi-label" }, label),
       h("strong", { class: "kpi-value" }, value),
+      extra.delta || null,
       h("span", { class: "kpi-how" }, how),
       extra.action || null);
   }
@@ -201,13 +238,14 @@ window.Overview = (function () {
       items.length ? h("ol", { class: "ov-list" }, ...items) : h("p", { class: "empty-hint" }, emptyText));
   }
 
-  function impact(label, metric, howKey) {
+  function impact(label, metric, howKey, before) {
     const width = metric.value == null ? 0 : Math.min(100, metric.value);
     return h("div", { class: "impact" },
       h("div", { class: "impact-head" }, h("span", {}, label),
         h("strong", {}, metric.value == null ? t("ov.noData") : pct(metric))),
       h("div", { class: "progress", role: "progressbar", "aria-label": label, "aria-valuemin": "0", "aria-valuemax": "100",
         "aria-valuenow": String(Math.round(width)) }, h("span", { style: `width:${width}%` })),
+      before ? delta(metric, before) : null,
       h("span", { class: "kpi-how" }, t(howKey, { a: num(metric.numerator), b: num(metric.denominator) })));
   }
 
@@ -253,11 +291,18 @@ window.Overview = (function () {
         h("span", { class: "caption" }, `${t(`status.${c.status}`)} · ${relative(c.created_at)}`)),
       h("button", { class: "btn btn-sm btn-secondary", type: "button", onclick: () => openCase(c.id) }, t("ov.details"))));
 
+    const p = o.previous;
+    const range = (a, b) => (a === b ? dayLabel(a, { day: "numeric", month: "long", year: "numeric" })
+      : t("period.range", { from: dayLabel(a, { day: "numeric", month: "long" }), to: dayLabel(b, { day: "numeric", month: "long", year: "numeric" }) }));
     $("overview-body").replaceChildren(
+      p ? h("p", { class: "compare-note caption" }, ic("git-compare", "icon-sm"), t("ov.compare", { range: range(p.date_from, p.date_to) })) : "",
       h("div", { class: "kpis" },
-        kpi(t("ov.today"), num(o.questions_today), t("ov.todayHow", { n: num(o.questions) })),
-        kpi(t("ov.answered"), pct(o.answered), t("ov.answeredHow", { a: num(o.answered.numerator), b: num(o.answered.denominator) })),
-        kpi(t("ov.escalated"), pct(o.escalated), t("ov.escalatedHow", { a: num(o.escalated.numerator), b: num(o.escalated.denominator) })),
+        kpi(t("ov.periodQuestions"), num(o.questions), t("ov.periodQuestionsHow", { n: num(o.questions_today) }),
+          { delta: p ? delta(o.questions, p.questions, { rate: false, better: "none" }) : null }),
+        kpi(t("ov.answered"), pct(o.answered), t("ov.answeredHow", { a: num(o.answered.numerator), b: num(o.answered.denominator) }),
+          { delta: p ? delta(o.answered, p.answered) : null }),
+        kpi(t("ov.escalated"), pct(o.escalated), t("ov.escalatedHow", { a: num(o.escalated.numerator), b: num(o.escalated.denominator) }),
+          { delta: p ? delta(o.escalated, p.escalated, { better: "down" }) : null }),
         kpi(t("ov.open"), num(o.open_cases), t("ov.openHow")),
         kpi(t("ov.overdue"), num(o.overdue_cases), t("ov.overdueHow"), { tone: o.overdue_cases ? "danger" : null, action: overdueAction })),
       chart(o.daily),
@@ -267,10 +312,10 @@ window.Overview = (function () {
       h("section", { class: "panel" },
         h("div", { class: "panel-head" }, h("div", {}, h("h3", {}, t("ov.impactTitle")), h("p", { class: "panel-how" }, t("ov.impactSub")))),
         h("div", { class: "impacts" },
-          impact(t("ov.verified"), o.verified_answers, "ov.verifiedHow"),
-          impact(t("ov.handoff"), o.handoff_success, "ov.handoffHow"),
-          impact(t("ov.register"), o.register_after_recommend, "ov.registerHow"),
-          impact(t("ov.satisfaction"), o.satisfaction, "ov.satisfactionHow"))),
+          impact(t("ov.verified"), o.verified_answers, "ov.verifiedHow", p && p.verified_answers),
+          impact(t("ov.handoff"), o.handoff_success, "ov.handoffHow", p && p.handoff_success),
+          impact(t("ov.register"), o.register_after_recommend, "ov.registerHow", p && p.register_after_recommend),
+          impact(t("ov.satisfaction"), o.satisfaction, "ov.satisfactionHow", p && p.satisfaction))),
       digestPanel(d) || "");
     I18N.icons();
   }

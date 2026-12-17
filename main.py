@@ -385,7 +385,8 @@ def track_out(case: SupportCase, session: Session) -> TrackResponse:
 
 
 def tracked_case(payload: TrackRequest, request: Request, session: Session) -> SupportCase | JSONResponse:
-    """The case for a case number + tracking code. Unknown number and wrong code get the same 404;
+    """The case for a case number + tracking code (or the key from a reply email's link).
+    Unknown number and wrong code get the same 404;
     failed attempts are limited (per address and per case number)."""
     ip = request.client.host if request.client else "unknown"
     prefix = cases.reference_prefix(payload.reference)
@@ -396,6 +397,9 @@ def tracked_case(payload: TrackRequest, request: Request, session: Session) -> S
     if prefix:
         for case in session.exec(select(SupportCase).where(SupportCase.id.startswith(prefix))):
             if case.tracking_hash and cases.check_code(payload.code, case.tracking_hash):
+                return case
+            # The button in a reply email: its key opens the case without the tracking code.
+            if notify.opens_case(session, case, payload.code):
                 return case
     cases.limiter.fail(ip, prefix or payload.reference.lower())
     raise HTTPException(status.HTTP_404_NOT_FOUND, {"code": "not_found"})
@@ -507,7 +511,6 @@ def reply_case(case_id: str, payload: SupportCaseReply, request: Request, backgr
     case = session.get(SupportCase, case_id)
     if case is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Case not found")
-    first = case.reply is None
     answers_follow_up = followups.before_reply(session, case)
     now = _now()
     case.reply = payload.reply
@@ -516,10 +519,10 @@ def reply_case(case_id: str, payload: SupportCaseReply, request: Request, backgr
     case.status = CaseStatus.replied
     case.updated_at = now
     session.add(case)
-    audit.log(session, actor, "case.reply" if first else "case.follow_up_reply" if answers_follow_up
-              else "case.reply_update", "case", case.id, f"{case_reference(case.id)}: {payload.reply}")
-    # An answer to a follow-up is a new reply for the visitor, not a correction.
-    note = notify.queue_reply(session, case, str(request.base_url), update=not first and not answers_follow_up)
+    audit.log(session, actor, "case.follow_up_reply" if answers_follow_up else "case.reply",
+              "case", case.id, f"{case_reference(case.id)}: {payload.reply}")
+    # Every reply is a new message in the conversation, so the visitor is told about each one.
+    note = notify.queue_reply(session, case, str(request.base_url))
     sync = case_sync.queue(session, case, "case.replied")
     session.commit()
     if note is not None and note.status == "pending":

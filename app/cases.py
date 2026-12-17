@@ -41,6 +41,11 @@ def new_tracking_code() -> str:
     return f"{raw[:4]}-{raw[4:]}"
 
 
+def new_link_key() -> str:
+    """The key in a reply email's link: 16 characters (80 bits), same alphabet as tracking codes."""
+    return "".join(secrets.choice(_ALPHABET) for _ in range(16))
+
+
 def normalize_code(code: str) -> str:
     return re.sub(r"[\s-]", "", code.translate(_ARABIC_DIGITS)).upper()
 

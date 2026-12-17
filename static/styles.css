@@ -657,6 +657,12 @@ dialog.modal::backdrop { background: var(--c-overlay); }
 .tracking-row > div { display: grid; }
 .tracking-code { font-size: var(--fs-title3); letter-spacing: 0.08em; color: var(--c-heading); font-variant-numeric: tabular-nums; }
 .tracking .help { color: var(--c-text-2); }
+/* With an email, the reply email opens the request: the tracking code is a folded backup. */
+.by-email { display: flex; align-items: flex-start; gap: var(--s-2); margin: 0; color: var(--c-heading); }
+.by-email .icon { flex: none; margin-top: 3px; color: var(--c-link); }
+.tracking-backup details { display: grid; gap: var(--s-2); }
+.tracking-backup summary { cursor: pointer; color: var(--c-link); font-size: var(--fs-caption); min-height: var(--tap); display: flex; align-items: center; }
+.tracking-backup details[open] summary { margin-bottom: var(--s-2); }
 .next-step .estimate { color: var(--c-meta); font-weight: 400; }
 .confirm-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .confirm-actions .btn { flex: 1 1 auto; gap: var(--s-1); }

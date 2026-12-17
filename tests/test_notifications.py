@@ -33,7 +33,8 @@ def providers(monkeypatch):
     sent = []
     monkeypatch.setattr(config, "SMTP_HOST", "smtp.example.com")
     monkeypatch.setattr(config, "SMTP_FROM", "noreply@example.com")
-    monkeypatch.setitem(notify.SENDERS, "email", lambda to, subject, body: sent.append(("email", to, subject, body)))
+    monkeypatch.setitem(notify.SENDERS, "email",
+                        lambda to, subject, body, html=None: sent.append(("email", to, subject, body, html)))
     return sent
 
 
@@ -81,15 +82,15 @@ def test_message_follows_the_case_language(client):
     case = make_case(client, contact="someone@example.com", language="en")
     reply(client, case["id"], "Yes, you can.")
     [n] = notes(client, case["id"])
-    assert n["subject"].startswith("The Customer Experience Association replied")
+    assert n["subject"].startswith("You have a new reply on your request")
 
 
-def test_updating_the_reply_sends_an_update(client):
+def test_each_reply_sends_its_own_message(client):
     case = make_case(client, contact="someone@example.com")
     reply(client, case["id"])
-    reply(client, case["id"], "تحديث: نعم.")
+    reply(client, case["id"], "وللتوضيح: نعم.")
     kinds = [n["kind"] for n in notes(client, case["id"])]
-    assert kinds == ["case.reply_update", "case.reply"]
+    assert kinds == ["case.reply", "case.reply"]
 
 
 def test_notifications_can_be_turned_off(client, monkeypatch):
@@ -115,7 +116,12 @@ def test_email_is_sent_when_smtp_is_configured(client, providers):
     reply(client, case["id"])
     [n] = notes(client, case["id"])
     assert n["status"] == "sent" and n["demo"] is False and n["sent_at"]
-    assert providers == [("email", "member7@example.com", n["subject"], n["body"])]
+    [(channel, to, subject, body, html)] = providers
+    assert (channel, to, subject) == ("email", "member7@example.com", n["subject"])
+    # What was sent is the stored text plus the link's key; staff never see the key.
+    key = link_key(body)
+    assert key not in n["body"] and body.replace(f"?key={key}", "") == n["body"]
+    assert f"?key={key}" in html and case["reference"] in html
 
 
 def test_failed_send_keeps_the_reply_and_can_be_sent_again(client, providers, monkeypatch):
@@ -128,7 +134,7 @@ def test_failed_send_keeps_the_reply_and_can_be_sent_again(client, providers, mo
     [n] = notes(client, case["id"])
     assert n["status"] == "failed" and n["error"] == "ConnectionError" and n["attempts"] == 1
 
-    monkeypatch.setitem(notify.SENDERS, "email", lambda to, subject, body: providers.append(to))
+    monkeypatch.setitem(notify.SENDERS, "email", lambda to, subject, body, html=None: providers.append(to))
     r = client.post(f"/api/support-cases/{case['id']}/notify", headers=STAFF)
     assert r.status_code == 200
     [n] = notes(client, case["id"])  # same row retried, not a duplicate
@@ -177,3 +183,64 @@ def test_seed_adds_simulated_notifications_for_demo_replies(client):
         with_contact = [n for n in rows if n.channel == "email"]
         assert with_contact and all(n.status == "simulated" and n.demo for n in with_contact)
         assert all(n.status == "skipped" for n in rows if n.channel == "none")
+
+
+# ---------- The email's button opens the request without the tracking code ----------
+def link_key(text):
+    return text.split("#requests?key=", 1)[1].split()[0].split('"')[0]
+
+
+def test_the_email_link_opens_the_request_directly(client, providers):
+    case = make_case(client, contact="someone@example.com")
+    reply(client, case["id"])
+    [(_, _, _, body, html)] = providers
+    key = link_key(body)
+    r = client.post("/api/track", json={"reference": case["reference"], "code": key})
+    assert r.status_code == 200 and r.json()["reply"] == REPLY
+    # The visitor can rate from the link too (the key works wherever the tracking code does).
+    r = client.post("/api/track/rate", json={"reference": case["reference"], "code": key, "rating": "helpful"})
+    assert r.status_code == 200 and r.json()["rating"] == "helpful"
+
+
+def test_the_email_never_contains_the_reply_or_the_tracking_code(client, providers):
+    case = make_case(client, contact="someone@example.com")
+    reply(client, case["id"])
+    [(_, _, _, body, html)] = providers
+    for text in (body, html):
+        assert REPLY not in text and case["tracking_code"] not in text
+        assert "هل يمكن تقسيط" not in text  # nor the request itself
+
+
+def test_a_link_key_opens_only_its_own_request(client, providers):
+    first = make_case(client, contact="someone@example.com")
+    other = make_case(client, contact="someone@example.com")
+    reply(client, first["id"])
+    key = link_key(providers[0][3])
+    r = client.post("/api/track", json={"reference": other["reference"], "code": key})
+    assert r.status_code == 404
+
+
+def test_an_old_link_stops_working(client, providers):
+    from datetime import timedelta
+    from sqlmodel import Session, select
+    from app.db import Notification, engine
+    case = make_case(client, contact="someone@example.com")
+    reply(client, case["id"])
+    key = link_key(providers[0][3])
+    with Session(engine) as s:
+        note = s.exec(select(Notification).where(Notification.case_id == case["id"])).one()
+        note.sent_at = note.sent_at - timedelta(days=31)
+        s.add(note)
+        s.commit()
+    r = client.post("/api/track", json={"reference": case["reference"], "code": key})
+    assert r.status_code == 404
+
+
+def test_every_reply_email_has_its_own_working_link(client, providers):
+    case = make_case(client, contact="someone@example.com")
+    reply(client, case["id"])
+    reply(client, case["id"], "وللتوضيح: نعم.")
+    keys = [link_key(sent[3]) for sent in providers]
+    assert len(set(keys)) == 2
+    for key in keys:
+        assert client.post("/api/track", json={"reference": case["reference"], "code": key}).status_code == 200

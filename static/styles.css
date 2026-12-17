@@ -174,7 +174,7 @@ body.chatting .new-chat-btn { display: inline-flex; }
 .chat-view { background: var(--c-surface); }
 .hero { margin-block: auto; display: grid; justify-items: center; gap: var(--s-2); text-align: center; padding-block: var(--s-6) var(--s-4); }
 .hero-avatar { display: inline-grid; margin-bottom: var(--s-2); }
-.hero h1 { font-size: 26px; font-weight: 700; line-height: 1.35; color: var(--c-text); }
+.hero h1 { font-size: var(--fs-title1); font-weight: 700; line-height: 1.35; color: var(--c-text); }
 .hero-sub { font-size: var(--fs-sub); color: var(--c-text-2); }
 .start-label { justify-self: stretch; margin-top: var(--s-6); text-align: start; font-size: var(--fs-footnote); font-weight: 500; color: var(--c-text-2); }
 .start-grid { justify-self: stretch; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
@@ -225,7 +225,7 @@ body.chatting .new-chat-btn { display: inline-flex; }
 .chat-block > .chip { justify-self: start; }
 .followups { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: calc(-1 * var(--s-1)); }
 .pill {
-  display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px;
+  display: inline-flex; align-items: center; gap: var(--s-1); min-height: var(--tap); padding: 0 var(--s-4);
   border: var(--bw) solid var(--c-pill-border); border-radius: var(--r-pill);
   background: var(--c-bg); color: var(--c-blue);
   font-size: var(--fs-small); font-weight: 500; text-decoration: none; white-space: nowrap;
@@ -394,18 +394,6 @@ body.chatting .new-chat-btn { display: inline-flex; }
 
 /* 06 Phone verification */
 .verify-card { display: grid; gap: var(--s-3); }
-.phone-field {
-  display: flex; align-items: center; gap: var(--s-3);
-  min-height: var(--s-12); padding-inline: var(--s-3);
-  border: var(--bw) solid var(--c-input-border); border-radius: var(--r-md);
-  background: var(--c-bg);
-  direction: ltr;
-}
-.phone-field:focus-within { border-color: var(--c-primary); }
-.phone-field .cc { font-size: var(--fs-sub); font-weight: 500; color: var(--c-text); }
-.phone-field .sep { width: var(--bw); align-self: stretch; margin-block: var(--s-2); background: var(--c-border); }
-.phone-field input { flex: 1; min-width: 0; min-height: var(--tap); border: 0; background: transparent; font-size: var(--fs-sub); }
-.phone-field input:focus { outline: none; }
 .otp { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-3); direction: ltr; }
 .otp input {
   width: 100%; height: var(--otp-cell);
@@ -647,16 +635,6 @@ dialog.modal::backdrop { background: var(--c-overlay); }
 }
 
 /* Verification channel switch */
-.segmented { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-1); margin: 0; padding: var(--s-1); border: 0; border-radius: var(--r-sm); background: var(--c-surface); min-width: 0; }
-.segmented legend { grid-column: 1 / -1; padding: 0 0 var(--s-2); }
-.segmented label {
-  display: flex; align-items: center; justify-content: center; gap: var(--s-1);
-  min-height: var(--tap); border-radius: var(--r-sm); cursor: pointer;
-  font-size: var(--fs-footnote); font-weight: 500; color: var(--c-text-2);
-}
-.segmented input { position: absolute; opacity: 0; pointer-events: none; }
-.segmented label:has(input:checked) { background: var(--c-bg); color: var(--c-link); box-shadow: 0 0 0 var(--bw) var(--c-separator); }
-.segmented label:has(input:focus-visible) { outline: var(--bw-focus) solid var(--c-focus); }
 .contact-form { display: grid; gap: var(--s-4); }
 .ask-cta-quiet { background: var(--c-bg); border: var(--bw) solid var(--c-separator); }
 
@@ -928,7 +906,7 @@ dialog.drawer {
 .side-brand { display: grid; gap: var(--s-1); justify-items: start; }
 .side-brand .logo { width: 160px; }
 
-/* Staff: notification to the user (email, WhatsApp or demo outbox) */
+/* Staff: notification to the user (email or demo outbox) */
 .notify-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
 .notify-item { display: grid; gap: var(--s-1); padding: var(--s-3); border: var(--bw) solid var(--c-border); border-radius: var(--r-md); }
 .notify-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); }
@@ -953,26 +931,6 @@ dialog.drawer {
   .team-form .form-error, .team-form > .btn { grid-column: 1 / -1; justify-self: start; }
 }
 .side-foot { display: grid; gap: 2px; justify-items: start; }
-
-/* Staff: WhatsApp simulator (a phone-shaped chat; colors stay on the brand tokens) */
-.wa-panel { gap: var(--s-4); }
-.wa-number { display: grid; gap: var(--s-1); max-width: 420px; }
-.wa-phone { display: flex; flex-direction: column; width: 100%; max-width: 420px; height: 560px; border: var(--bw) solid var(--c-border); border-radius: var(--r-lg); overflow: hidden; background: var(--c-surface); }
-.wa-head { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-4); background: var(--c-bg); border-bottom: var(--bw) solid var(--c-line); }
-.wa-head strong { display: block; font-size: var(--fs-small); }
-.wa-log { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-4) var(--s-3); }
-.wa-msg { max-width: 85%; padding: var(--s-2) var(--s-3); border-radius: 14px; font-size: var(--fs-footnote); line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
-.wa-bot { align-self: flex-start; background: var(--c-bg); border: var(--bw) solid var(--c-bubble-border); border-start-start-radius: 4px; }
-.wa-me { align-self: flex-end; background: var(--c-blue-soft); color: var(--c-text); border-end-end-radius: 4px; }
-.wa-typing { align-self: flex-start; color: var(--c-meta); background: transparent; }
-.wa-quick { display: flex; gap: var(--s-1); overflow-x: auto; padding: var(--s-2) var(--s-3); scrollbar-width: none; }
-.wa-quick .pill { min-height: 32px; font-size: var(--fs-caption); flex: none; }
-.wa-compose { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-3) var(--s-3); background: var(--c-surface); }
-.wa-compose input { flex: 1; min-width: 0; height: 42px; padding: 0 var(--s-4); border: var(--bw) solid var(--c-input-border); border-radius: var(--r-pill); background: var(--c-bg); font-size: var(--fs-sub); }
-.wa-compose input:focus { outline: none; border-color: var(--c-blue-bright); }
-.wa-panel { max-width: 460px; }
-.wa-number, .wa-phone { max-width: none; }
-.wa-empty { margin: auto; max-width: 26ch; text-align: center; font-size: var(--fs-footnote); line-height: var(--lh); color: var(--c-meta); }
 
 /* Empty states (My requests, FAQ search) */
 .empty-state { display: grid; justify-items: center; gap: var(--s-2); padding: var(--s-8) var(--s-5); text-align: center; border: var(--bw) dashed var(--c-border); border-radius: var(--r-card); background: var(--c-bg); }
@@ -1003,3 +961,59 @@ dialog.drawer {
   .tabs::-webkit-scrollbar { display: none; }
   .tabs .tab { flex: none; }
 }
+
+/* ---------- UX refinements (docs/UX_AUDIT.md) ---------- */
+/* Formatted replies: paragraphs, lists and bold built from the agent's text. */
+.msg-rich { white-space: normal; display: grid; gap: var(--s-2); }
+.msg-rich p, .msg-rich ul, .msg-rich ol { margin: 0; }
+.msg-rich ul, .msg-rich ol { display: grid; gap: var(--s-1); padding-inline-start: var(--s-5); }
+.msg-rich li::marker { color: var(--c-link); }
+.msg-rich strong { font-weight: 700; color: var(--c-heading); }
+.msg-rich a { color: var(--c-link); text-underline-offset: 2px; overflow-wrap: anywhere; }
+.hero-sub { max-width: 46ch; }
+
+/* Verification: the code step and its "change" link. */
+.verify-why { margin-bottom: var(--s-1); }
+.code-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
+.code-head .btn { width: auto; }
+.input[readonly] { color: var(--c-text-2); }
+
+/* Copy confirmation next to the tracking code. */
+.copy-note { font-size: var(--fs-caption); color: var(--c-success); min-height: 1em; }
+.copy-note.is-failed { color: var(--c-text-2); }
+.icon-btn.is-done { color: var(--c-success); }
+
+/* My requests: next step, inline remove confirmation, closed requests folded away. */
+.request-item .next-step { padding: var(--s-2) var(--s-3); }
+.remove-row { display: grid; gap: var(--s-2); justify-items: start; }
+.remove-row > .btn { gap: var(--s-1); color: var(--c-meta); }
+.closed-group { margin-top: var(--s-4); }
+.closed-group > summary { cursor: pointer; min-height: var(--tap); display: flex; align-items: center;
+  font-size: var(--fs-small); font-weight: 500; color: var(--c-text-2); }
+.closed-group .request-list { margin-top: var(--s-2); }
+.req-refreshing { margin-bottom: var(--s-2); }
+
+/* Staff: search fields in panel toolbars, FAQ approval tags, history under the reply form. */
+.search-sm { min-height: var(--s-8); padding-inline: var(--s-3); border-radius: var(--r-sm); }
+.search-sm input { min-height: var(--s-8); font-size: var(--fs-footnote); }
+.search-sm input::-webkit-search-cancel-button { cursor: pointer; }
+.tag-pending { background: var(--c-warning-soft); color: var(--c-warning); }
+#cd-more { display: grid; gap: var(--s-5); padding-top: var(--s-4); border-top: var(--bw) solid var(--c-separator); }
+#cd-more:empty { display: none; }
+
+/* Touch targets: chips and "Listen" reach the minimum tap size. */
+a.chip, button.chip, .listen-btn { min-height: var(--tap); }
+
+/* ---------- My requests: conversation, rating and follow-up ---------- */
+.member-note { display: grid; gap: var(--s-1); padding: var(--s-3) var(--s-4); border-radius: var(--r-md); background: var(--c-surface); }
+.member-note p { font-size: var(--fs-sub); color: var(--c-text); line-height: var(--lh-message); white-space: pre-line; overflow-wrap: anywhere; }
+.rate-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
+.rate-row .help { flex-basis: 100%; }
+.rate-btn { min-height: var(--tap); gap: var(--s-1); }
+.rate-btn[aria-pressed="true"] { background: var(--c-primary-soft); color: var(--c-link); box-shadow: inset 0 0 0 var(--bw) var(--c-link); }
+.follow-up { display: grid; gap: var(--s-2); }
+.follow-up textarea { resize: vertical; min-height: calc(var(--tap) * 2); }
+.tag-followup { white-space: nowrap; display: inline-flex; align-items: center; gap: var(--s-1); background: var(--c-primary-soft); color: var(--c-link); font-weight: 500; }
+.detail-block > .team-reply, .detail-block > .member-note { margin-top: var(--s-2); }
+.digest-panel { display: grid; gap: var(--s-2); }
+.digest-panel > .btn { justify-self: start; gap: var(--s-1); }

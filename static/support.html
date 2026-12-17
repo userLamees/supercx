@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/tokens.css?v=18">
-  <link rel="stylesheet" href="/static/styles.css?v=18">
+  <link rel="stylesheet" href="/static/tokens.css?v=19">
+  <link rel="stylesheet" href="/static/styles.css?v=22">
 </head>
 <body>
   <div class="dash">
@@ -21,7 +21,6 @@
         <a class="tab" href="#cases" data-view="cases"><i data-lucide="inbox" class="icon icon-sm"></i><span data-i18n="dash.cases">حالات الدعم</span><span class="nav-badge" data-badge="new-cases" hidden></span></a>
         <a class="tab" href="#unanswered" data-view="unanswered"><i data-lucide="circle-help" class="icon icon-sm"></i><span data-i18n="dash.unanswered">الأسئلة غير المجابة</span></a>
         <a class="tab" href="#faq" data-view="faq"><i data-lucide="book-open" class="icon icon-sm"></i><span data-i18n="dash.faq">الأسئلة الشائعة</span></a>
-        <a class="tab" href="#whatsapp" data-view="whatsapp"><i data-lucide="message-circle" class="icon icon-sm"></i><span data-i18n="wa.nav">واتساب (محاكاة فقط)</span></a>
         <a class="tab" href="#team" data-view="team" data-admin hidden><i data-lucide="users" class="icon icon-sm"></i><span data-i18n="team.nav">الفريق</span></a>
       </nav>
       <div class="side-foot">
@@ -45,7 +44,6 @@
         <a class="tab" href="#cases" data-view="cases"><i data-lucide="inbox" class="icon icon-sm"></i><span data-i18n="dash.cases">حالات الدعم</span><span class="nav-badge" data-badge="new-cases" hidden></span></a>
         <a class="tab" href="#unanswered" data-view="unanswered"><i data-lucide="circle-help" class="icon icon-sm"></i><span data-i18n="dash.unanswered">الأسئلة غير المجابة</span></a>
         <a class="tab" href="#faq" data-view="faq"><i data-lucide="book-open" class="icon icon-sm"></i><span data-i18n="dash.faq">الأسئلة الشائعة</span></a>
-        <a class="tab" href="#whatsapp" data-view="whatsapp"><i data-lucide="message-circle" class="icon icon-sm"></i><span data-i18n="wa.nav">واتساب (محاكاة فقط)</span></a>
         <a class="tab" href="#team" data-view="team" data-admin hidden><i data-lucide="users" class="icon icon-sm"></i><span data-i18n="team.nav">الفريق</span></a>
       </nav>
 
@@ -222,6 +220,9 @@
                   <option value="replied" data-i18n="status.replied">تم الرد</option>
                   <option value="closed" data-i18n="status.closed">مغلقة</option>
                 </select>
+                <label class="search search-sm"><i data-lucide="search" class="icon icon-sm"></i>
+                  <span class="sr-only" data-i18n="dash.searchCases">ابحث برقم الحالة أو النص</span>
+                  <input type="search" id="cases-search" dir="auto" maxlength="100" data-i18n-ph="dash.searchCases"></label>
               </div>
               <button class="btn btn-sm btn-secondary" type="button" data-export="cases"><i data-lucide="download" class="icon icon-sm"></i><span data-i18n="dash.exportCsv">تصدير ملف CSV</span></button>
             </div>
@@ -253,6 +254,9 @@
               <div class="panel-tools">
                 <label class="sr-only" for="faq-filter" data-i18n="modal.category">القسم</label>
                 <select class="select" id="faq-filter"><option value="" data-i18n="dash.allSections">كل الأقسام</option></select>
+                <label class="search search-sm"><i data-lucide="search" class="icon icon-sm"></i>
+                  <span class="sr-only" data-i18n="dash.searchFaq">ابحث في الأسئلة</span>
+                  <input type="search" id="faq-search" dir="auto" maxlength="100" data-i18n-ph="dash.searchFaq"></label>
               </div>
               <div class="panel-tools">
                 <a class="btn btn-sm btn-text" href="/faq" target="_blank" rel="noopener"><span data-i18n="dash.viewPublic">عرض الصفحة العامة</span><i data-lucide="external-link" class="icon icon-sm"></i></a>
@@ -271,33 +275,6 @@
             </table>
           </section>
         </div>
-        <!-- WhatsApp simulator: the same conversation as the real WhatsApp number, without Twilio -->
-        <div id="view-whatsapp" class="dash-section" hidden>
-          <div class="dash-head">
-            <h2 data-i18n="wa.title">مساعد واتساب — محاكاة فقط</h2>
-            <p data-i18n="wa.sub">هذه محاكاة داخل لوحة الموظف ولا ترسل رسائل واتساب فعلية.</p>
-          </div>
-          <p class="muted" id="whatsapp-state" role="status" hidden></p>
-          <section class="panel wa-panel" id="whatsapp-body">
-            <form class="wa-number" id="wa-number-form">
-              <label class="label" for="wa-phone" data-i18n="wa.phone">رقم المرسل</label>
-              <div class="input-row">
-                <input class="input" id="wa-phone" dir="ltr" inputmode="tel" maxlength="16" value="0500000001">
-                <button class="btn btn-sm btn-secondary" type="submit" data-i18n="wa.newChat">محادثة جديدة</button>
-              </div>
-            </form>
-            <div class="wa-phone" aria-live="polite">
-              <div class="wa-head"><span class="wa-avatar" id="wa-avatar"></span><div><strong data-i18n="wa.org">جمعية تجربة العميل</strong><span class="caption" data-i18n="wa.online">مساعد آلي</span></div></div>
-              <div class="wa-log" id="wa-log"></div>
-              <div class="wa-quick" id="wa-quick"></div>
-              <form class="wa-compose" id="wa-form">
-                <input id="wa-input" dir="auto" autocomplete="off" maxlength="2000" data-i18n-ph="wa.ph">
-                <button class="send-btn" type="submit" data-i18n-aria="wa.send"><i data-lucide="send" class="icon icon-sm flip"></i></button>
-              </form>
-            </div>
-          </section>
-        </div>
-
         <!-- Team accounts (admins only) -->
         <div id="view-team" class="dash-section" hidden>
           <div class="dash-head">
@@ -496,15 +473,16 @@
         <p class="form-error" id="cd-error" role="alert" hidden></p>
         <button class="btn btn-primary btn-block" type="submit" id="cd-send" data-i18n="detail.send">إرسال الرد</button>
       </form>
+      <div id="cd-more"></div>
     </div>
   </dialog>
 
   <div class="toast" id="toast" role="status" hidden></div>
 
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script src="/static/brand.js?v=18"></script>
-  <script src="/static/i18n.js?v=18"></script>
-  <script src="/static/overview.js?v=18"></script>
-  <script src="/static/support.js?v=18"></script>
+  <script src="/static/brand.js?v=19"></script>
+  <script src="/static/i18n.js?v=19"></script>
+  <script src="/static/overview.js?v=20"></script>
+  <script src="/static/support.js?v=23"></script>
 </body>
 </html>

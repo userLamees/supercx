@@ -1,4 +1,4 @@
-"""Notifications: the visitor is told the team replied, by email or WhatsApp, or in the demo outbox."""
+"""Notifications: the visitor is told the team replied, by email, or in the demo outbox."""
 import pytest
 
 from app import config, notify
@@ -29,15 +29,11 @@ def notes(client, case_id):
 
 @pytest.fixture()
 def providers(monkeypatch):
-    """Pretend SMTP and Twilio are configured and capture what would be sent."""
+    """Pretend SMTP is configured and capture what would be sent."""
     sent = []
     monkeypatch.setattr(config, "SMTP_HOST", "smtp.example.com")
     monkeypatch.setattr(config, "SMTP_FROM", "noreply@example.com")
-    monkeypatch.setattr(config, "TWILIO_ACCOUNT_SID", "AC_test")
-    monkeypatch.setattr(config, "TWILIO_AUTH_TOKEN", "test")
-    monkeypatch.setattr(config, "TWILIO_WHATSAPP_FROM", "whatsapp:+10000000000")
     monkeypatch.setitem(notify.SENDERS, "email", lambda to, subject, body: sent.append(("email", to, subject, body)))
-    monkeypatch.setitem(notify.SENDERS, "whatsapp", lambda to, body, ref, link: sent.append(("whatsapp", to, body, link)))
     return sent
 
 
@@ -53,11 +49,25 @@ def test_reply_without_provider_goes_to_the_demo_outbox(client):
 
 
 def test_message_never_contains_the_reply_or_the_tracking_code(client):
-    case = make_case(client, contact="0551234567")
+    case = make_case(client, contact="someone@example.com")
     reply(client, case["id"])
     [n] = notes(client, case["id"])
-    assert n["channel"] == "whatsapp" and n["recipient"] == "+9665******67"
+    assert n["channel"] == "email" and n["recipient"] == "s***@example.com"
     assert REPLY not in n["body"] and case["tracking_code"] not in n["body"]
+
+
+def test_an_older_case_with_a_phone_contact_is_skipped(client):
+    """Cases saved before WhatsApp was removed may hold a phone number: nothing is sent to it."""
+    from sqlmodel import Session
+    from app.db import SupportCase, engine
+    case = make_case(client, contact="someone@example.com")
+    with Session(engine) as s:
+        row = s.get(SupportCase, case["id"])
+        row.contact = "0551234567"
+        s.add(row); s.commit()
+    reply(client, case["id"])
+    [n] = notes(client, case["id"])
+    assert n["status"] == "skipped" and n["channel"] == "none" and n["error"] == "unsupported_contact"
 
 
 def test_anonymous_case_is_skipped(client):
@@ -108,24 +118,6 @@ def test_email_is_sent_when_smtp_is_configured(client, providers):
     assert providers == [("email", "member7@example.com", n["subject"], n["body"])]
 
 
-def test_whatsapp_is_sent_in_international_format(client, providers):
-    case = make_case(client, contact="05 5123 4567")
-    reply(client, case["id"])
-    [n] = notes(client, case["id"])
-    assert n["status"] == "sent"
-    channel, to, body, link = providers[0]
-    assert channel == "whatsapp" and to == "+966551234567" and link.endswith("#requests")
-
-
-def test_whatsapp_template_is_used_when_configured(monkeypatch):
-    calls = {}
-    monkeypatch.setattr(config, "TWILIO_REPLY_TEMPLATE_SID", "HX_template")
-    monkeypatch.setattr(notify.httpx, "post", lambda url, **kw: calls.update(kw) or type("R", (), {"raise_for_status": lambda self: None})())
-    notify.send_whatsapp("+966551234567", "body", "CX-ABC123", "https://x/?track=CX-ABC123#requests")
-    assert calls["data"]["ContentSid"] == "HX_template" and "Body" not in calls["data"]
-    assert '"1": "CX-ABC123"' in calls["data"]["ContentVariables"]
-
-
 def test_failed_send_keeps_the_reply_and_can_be_sent_again(client, providers, monkeypatch):
     def boom(*a):
         raise ConnectionError("smtp down")
@@ -160,8 +152,8 @@ def test_resend_needs_a_reply_first(client):
 
 # ---------- Helpers ----------
 @pytest.mark.parametrize("contact,expected", [
-    ("a@b.co", ("email", "a@b.co")), ("+966 55 123 4567", ("whatsapp", "+966551234567")),
-    ("٠٥٥١٢٣٤٥٦٧", ("whatsapp", "+966551234567")), ("", ("none", None)), ("12345", ("none", None)),
+    ("a@b.co", ("email", "a@b.co")), ("+966 55 123 4567", ("none", None)),
+    ("٠٥٥١٢٣٤٥٦٧", ("none", None)), ("", ("none", None)), ("12345", ("none", None)),
 ])
 def test_route(contact, expected):
     assert notify.route(contact) == expected

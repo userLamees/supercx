@@ -26,6 +26,7 @@ NEW_STAFF_ENDPOINTS = [
     ("post", "/api/staff/faq-items", {"category_id": "about", "question_ar": "س؟", "answer_ar": "ج", "source_title": "مرجع"}),
     ("put", "/api/staff/faq-items/x", {"category_id": "about", "question_ar": "س؟", "answer_ar": "ج", "source_title": "مرجع"}),
     ("delete", "/api/staff/faq-items/x", None),
+    ("post", "/api/staff/faq-items/x/approve", None),
     ("get", "/api/audit-log", None),
     ("get", "/api/alerts", None),
 ]
@@ -108,6 +109,20 @@ def test_faq_editor_create_update_delete(client):
     assert actions == ["faq.delete", "faq.update", "faq.create"]
 
 
+def test_staff_approve_initial_faq_content(client):
+    admin = client.get("/api/staff/faq-items", headers=AUTH).json()
+    item = next(i for i in admin if i["demo"])
+    r = client.post(f"/api/staff/faq-items/{item['id']}/approve", headers=STAFF)
+    assert r.status_code == 200 and r.json()["approved"] is True
+    after = {i["id"]: i for i in client.get("/api/staff/faq-items", headers=AUTH).json()}[item["id"]]
+    assert after["demo"] is False and after["last_action"] == "faq.approve" and after["last_actor"] == "نورة"
+    # Approving again changes nothing and logs nothing more.
+    client.post(f"/api/staff/faq-items/{item['id']}/approve", headers=STAFF)
+    actions = [e["action"] for e in client.get(f"/api/audit-log?target_id={item['id']}", headers=AUTH).json()]
+    assert actions == ["faq.approve"]
+    assert client.post("/api/staff/faq-items/missing/approve", headers=AUTH).status_code == 404
+
+
 def test_faq_editor_validation(client):
     bad = {"category_id": "support", "question_ar": " ", "answer_ar": "ج", "source_title": "مرجع"}
     assert client.post("/api/staff/faq-items", json=bad, headers=AUTH).status_code == 422
@@ -138,17 +153,6 @@ def test_case_status_change_is_logged(client):
 
 
 # ---- Verification codes ----
-@pytest.fixture()
-def email_otp(monkeypatch):
-    """Email provider 'configured', with delivery captured instead of sent."""
-    from app import config, otp
-    monkeypatch.setattr(config, "SMTP_HOST", "smtp.example.com")
-    monkeypatch.setattr(config, "SMTP_FROM", "noreply@example.com")
-    sent = []
-    monkeypatch.setitem(otp.SENDERS, "email", lambda to, code, lang: sent.append((to, code, lang)))
-    return sent
-
-
 def age_challenges(seconds):
     from app.db import OtpChallenge, engine
     with Session(engine) as s:
@@ -158,14 +162,20 @@ def age_challenges(seconds):
         s.commit()
 
 
-def test_channels_report_demo_when_unconfigured(client):
-    assert client.get("/api/verify/channels").json() == {"email": False, "whatsapp": False, "demo": True}
+def test_without_email_verification_is_unavailable(client):
+    """No simulation: without an email service no code is sent and no code is accepted."""
+    assert client.get("/api/verify/channels").json() == {"email": False}
+    r = client.post("/api/verify/send", json={"email": "ambassador@example.com"})
+    assert r.status_code == 503 and r.json()["detail"]["code"] == "unavailable"
+    for guess in ("1234", "0000"):
+        bad = client.post("/api/verify/check", json={"email": "ambassador@example.com", "code": guess})
+        assert bad.status_code == 422 and bad.json()["detail"]["code"] == "no_code"
 
 
 def test_email_code_flow(client, email_otp):
-    assert client.get("/api/verify/channels").json() == {"email": True, "whatsapp": False, "demo": False}
+    assert client.get("/api/verify/channels").json() == {"email": True}
     r = client.post("/api/verify/send", json={"channel": "email", "email": "Ambassador@Example.com", "lang": "en"})
-    assert r.status_code == 200 and r.json()["demo"] is False
+    assert r.status_code == 200 and "demo" not in r.json()
     to, code, lang = email_otp[0]
     assert to == "ambassador@example.com" and len(code) == 4 and lang == "en"
     wrong = "0000" if code != "0000" else "1111"
@@ -236,20 +246,11 @@ def test_delivery_failure_and_unavailable_channel(client, email_otp, monkeypatch
     r = client.post("/api/verify/send", json={"email": "person@example.com"})
     assert r.status_code == 502 and r.json()["detail"]["code"] == "delivery_failed"
     wa = client.post("/api/verify/send", json={"channel": "whatsapp", "phone": "0500000001"})
-    assert wa.status_code == 422   # WhatsApp not configured while email is
+    assert wa.status_code == 422   # codes go by email only
 
 
-def test_whatsapp_code_flow(client, monkeypatch):
-    from app import config, otp
-    for name, value in {"TWILIO_ACCOUNT_SID": "AC1", "TWILIO_AUTH_TOKEN": "t",
-                        "TWILIO_WHATSAPP_FROM": "whatsapp:+10000000000"}.items():
-        monkeypatch.setattr(config, name, value)
-    sent = []
-    monkeypatch.setitem(otp.SENDERS, "whatsapp", lambda to, code, lang: sent.append((to, code)))
-    assert client.post("/api/verify/send", json={"phone": "0500000002"}).json()["channel"] == "whatsapp"
-    assert sent[0][0] == "+966500000002"
-    r = client.post("/api/verify/check", json={"phone": "0500000002", "code": sent[0][1]}).json()
-    assert r["registered"] and r["can_renew"] is True
+def test_phone_verification_is_gone(client):
+    assert client.post("/api/verify/send", json={"phone": "0500000002"}).status_code == 422
 
 
 def test_invalid_email_rejected(client):

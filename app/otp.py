@@ -1,17 +1,15 @@
-"""One-time verification codes by email (Brevo API or SMTP, see mailer.py) or WhatsApp (Twilio).
+"""One-time verification codes by email (Brevo API or SMTP, see mailer.py).
 
-- Neither the code nor the phone/email is stored in plain text (HMAC hashes only).
+- Neither the code nor the email is stored in plain text (HMAC hashes only).
 - A code expires after CODE_TTL, allows MAX_ATTEMPTS wrong tries, and a target can
   request at most MAX_SENDS codes per SEND_WINDOW, with RESEND_COOLDOWN between sends.
-- If no provider is configured at all, the app runs a labeled simulation: nothing is
-  sent and any 4-digit code is accepted (demo data only).
+- If no email provider is configured, verification is unavailable: no code is sent and none is accepted.
 """
 import hashlib
 import hmac
 import secrets
 from datetime import datetime, timedelta, timezone
 
-import httpx
 from sqlmodel import Session, delete, select
 
 from . import config, mailer
@@ -50,13 +48,8 @@ def email_configured() -> bool:
     return mailer.configured()
 
 
-def whatsapp_configured() -> bool:
-    return bool(config.TWILIO_ACCOUNT_SID and config.TWILIO_AUTH_TOKEN and config.TWILIO_WHATSAPP_FROM)
-
-
 def channels() -> dict:
-    email, whatsapp = email_configured(), whatsapp_configured()
-    return {"email": email, "whatsapp": whatsapp, "demo": not (email or whatsapp)}
+    return {"email": email_configured()}
 
 
 _TEXT = {
@@ -70,15 +63,8 @@ def send_email(to: str, code: str, lang: str) -> None:
     mailer.send(to, subject, body.format(code=code))
 
 
-def send_whatsapp(to_e164: str, code: str, lang: str) -> None:
-    url = f"https://api.twilio.com/2010-04-01/Accounts/{config.TWILIO_ACCOUNT_SID}/Messages.json"
-    response = httpx.post(url, auth=(config.TWILIO_ACCOUNT_SID, config.TWILIO_AUTH_TOKEN), timeout=15, data={
-        "From": config.TWILIO_WHATSAPP_FROM, "To": f"whatsapp:{to_e164}", "Body": _TEXT[lang][1].format(code=code)})
-    response.raise_for_status()
-
-
-# Tests replace these to capture codes instead of sending.
-SENDERS = {"email": send_email, "whatsapp": send_whatsapp}
+# Tests replace this to capture codes instead of sending.
+SENDERS = {"email": send_email}
 
 
 # ---------- challenges ----------
@@ -88,7 +74,7 @@ def _target_hash(channel: str, target: str) -> str:
 
 def send_code(session: Session, channel: str, target: str, deliver_to: str, lang: str) -> None:
     """Creates a challenge and delivers the code. `target` is the normalized identity
-    (9-digit mobile or lowercased email); `deliver_to` is the address the provider needs."""
+    (lowercased email); `deliver_to` is the address the provider needs."""
     now = _now()
     session.exec(delete(OtpChallenge).where(OtpChallenge.created_at < now - timedelta(days=1)))
     key = _target_hash(channel, target)

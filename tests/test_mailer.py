@@ -30,9 +30,9 @@ def brevo(monkeypatch, no_email):
     return calls
 
 
-def test_nothing_configured_means_simulation(no_email):
+def test_nothing_configured_means_unavailable(no_email):
     assert mailer.provider() == "" and not otp.email_configured()
-    assert otp.channels()["demo"] is True
+    assert otp.channels() == {"email": False}
 
 
 def test_smtp_is_used_without_a_brevo_key(monkeypatch, no_email):

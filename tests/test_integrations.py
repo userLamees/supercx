@@ -27,8 +27,17 @@ class FakeResponse:
         return self._data
 
 
-def check(client, phone="0500000001"):
-    return client.post("/api/verify/check", json={"phone": phone, "code": "1234"})
+@pytest.fixture(autouse=True)
+def _email(email_otp):
+    """Verification needs a (captured) email service: there is no simulation."""
+
+
+def check(client, email="ambassador@example.com"):
+    from app import otp
+    sent = []
+    otp.SENDERS["email"] = lambda to, code, lang: sent.append(code)
+    assert client.post("/api/verify/send", json={"email": email}).status_code == 200
+    return client.post("/api/verify/check", json={"email": email, "code": sent[-1]})
 
 
 def make_case(client, contact=None, category="complaint"):
@@ -55,10 +64,10 @@ def test_demo_registry_is_the_default(client):
 def test_file_registry_with_absolute_expiry(client, monkeypatch, tmp_path):
     path = tmp_path / "members.json"
     expires = (date.today() + timedelta(days=10)).isoformat()
-    path.write_text(json.dumps({"members": [{"phone": "500000077", "tier_id": TIER_SUPPORTER, "expires_at": expires}]}))
+    path.write_text(json.dumps({"members": [{"email": "supporter77@example.com", "tier_id": TIER_SUPPORTER, "expires_at": expires}]}))
     monkeypatch.setattr(config, "MEMBER_REGISTRY", "file")
     monkeypatch.setattr(config, "MEMBERS_FILE", str(path))
-    r = check(client, "0500000077").json()
+    r = check(client, "Supporter77@Example.com").json()
     assert r["registered"] and r["demo"] is False and r["source"] == "members_file"
     assert r["tier_id"] == TIER_SUPPORTER and r["expires_at"] == expires and r["days_remaining"] == 10 and r["can_renew"]
 
@@ -85,14 +94,14 @@ def test_api_registry_found(client, api_registry):
     answer({"found": True, "tier_id": TIER_AMBASSADOR, "expires_at": "2099-01-01"})
     r = check(client).json()
     assert r["registered"] and r["demo"] is False and r["source"] == "member_registry" and r["tier_id"] == TIER_AMBASSADOR
-    assert calls[0]["json"] == {"phone": "+966500000001"}
+    assert calls[0]["json"] == {"email": "ambassador@example.com"}
     assert calls[0]["headers"]["Authorization"] == "Bearer registry-token"
 
 
 def test_api_registry_by_email_and_not_found(client, api_registry):
     calls, answer = api_registry
     answer({"found": False})
-    r = client.post("/api/verify/check", json={"email": "Someone@Example.com", "code": "1234"}).json()
+    r = check(client, "Someone@Example.com").json()
     assert r["registered"] is False and r["demo"] is False
     assert calls[0]["json"] == {"email": "someone@example.com"}
 
@@ -200,11 +209,12 @@ def test_email_mode_sends_a_readable_message(client, monkeypatch):
     monkeypatch.setattr(config, "SMTP_HOST", "smtp.example.org")
     monkeypatch.setattr(config, "SMTP_FROM", "noreply@example.org")
     mails = []
-    monkeypatch.setitem(case_sync.SENDERS, "email", lambda subject, text: mails.append((subject, text)))
-    case = make_case(client, contact="0551234567")
+    monkeypatch.setitem(case_sync.SENDERS, "email", lambda subject, text, html: mails.append((subject, text, html)))
+    case = make_case(client, contact="member9@example.com")
     assert syncs(client, case["id"])[0]["status"] == "sent"
-    subject, text = mails[0]
-    assert case["reference"] in subject and "شكوى" in subject and "0551234567" in text
+    subject, text, html = mails[0]
+    assert case["reference"] in subject and "شكوى" in subject and "member9@example.com" in text
+    assert 'dir="rtl"' in html and "mailto:member9@example.com" in html
 
 
 def test_live_mode_without_settings_falls_back_to_demo(client, monkeypatch):

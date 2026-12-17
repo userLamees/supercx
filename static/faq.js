@@ -27,7 +27,7 @@ I18N.add({
     "faq.newChat": "New chat",
     "faq.myRequests": "My requests",
     "faq.title": "Frequently asked questions",
-    "faq.sub": "Reliable answers in one place · demo content",
+    "faq.sub": "Reliable answers from the association's sources, in one place",
     "faq.searchLabel": "Search questions",
     "faq.searchPh": "Search for your question…",
     "faq.ask": "Didn't find your answer? Ask the assistant",

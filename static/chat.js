@@ -1,5 +1,5 @@
 /* SuperCX chat (v2): start screen, recommendation questions, tier card, escalation with
-   consent, confirmation, simulated phone verification and membership status. */
+   consent, confirmation, email verification and membership status. */
 const { t, icon } = I18N;
 
 I18N.add({
@@ -7,7 +7,7 @@ I18N.add({
     "page.title": "SuperCX | مساعد جمعية تجربة العميل",
     "chat.new": "محادثة جديدة",
     "hero.title": "أهلًا، أنا {assistant}",
-    "hero.sub": "مساعدك في جمعية تجربة العميل",
+    "hero.sub": "أجيب عن أسئلتك عن الجمعية وعضوياتها، وأساعدك في اختيار العضوية المناسبة، وأوصل طلبك إلى فريق الجمعية.",
     "hero.start": "ابدأ بسؤال",
     "start.fit": "أي عضوية تناسبني؟",
     "start.compare": "قارن بين العضويات",
@@ -56,6 +56,7 @@ I18N.add({
     "voice.failed": "تعذّر تحويل الصوت. حاول مرة أخرى أو اكتب سؤالك.",
     "voice.denied": "لم يُسمح باستخدام الميكروفون. فعّله من إعدادات المتصفح.",
     "voice.playFailed": "تعذّر تشغيل الصوت.",
+    "voice.preparing": "جارٍ التحضير…",
     "sugg.fit": "أي عضوية تناسبني؟",
     "sugg.diff": "ما الفرق بين العضويات؟",
     "sugg.vote": "أي عضوية تمنحني حق التصويت؟",
@@ -107,68 +108,59 @@ I18N.add({
     "state.chatFailed": "تعذّر الحصول على إجابة",
     "state.chatFailedBody": "حدث خلل مؤقت. احتفظنا بنص سؤالك، أعد المحاولة بعد قليل.",
     "state.retry": "أعد المحاولة",
+    "state.contactTeam": "تواصل مع الفريق",
+    "announce.reply": "{assistant}: {text}",
 
     "consent.summary": "أوافق على إرسال ملخص سؤالي إلى فريق الدعم",
     "consent.preview": "الملخص الذي سيُرسل (بعد حذف بياناتك الشخصية)",
     "consent.contact": "أوافق على أن يتواصل معي فريق الدعم (اختياري)",
-    "consent.contactLabel": "وسيلة التواصل",
-    "consent.contactPh": "بريدك الإلكتروني أو رقم جوالك",
+    "consent.contactLabel": "البريد الإلكتروني",
+    "consent.contactPh": "بريدك الإلكتروني",
     "consent.send": "إرسال إلى فريق الدعم",
     "consent.no": "لا، شكرًا",
     "consent.alt": "أو راسلهم مباشرة:",
     "consent.needSummary": "يلزم الموافقة على إرسال الملخص قبل الإرسال.",
-    "consent.needContact": "أدخل بريدًا إلكترونيًا صحيحًا أو رقم جوال سعوديًا (05XXXXXXXX)، أو ألغِ الموافقة على التواصل.",
+    "consent.needContact": "أدخل بريدًا إلكترونيًا صحيحًا، أو ألغِ الموافقة على التواصل.",
     "consent.sending": "جارٍ الإرسال…",
     "consent.declined": "لن نرسل شيئًا. يمكنك متابعة أسئلتك هنا.",
 
 
-    "statusPrompt": "لعرض حالة عضويتك أحتاج أولًا إلى التحقق من رقم جوالك.",
-    "statusPrompt.btn": "التحقق من الجوال",
+    "statusPrompt": "لعرض حالة عضويتك أحتاج أولًا إلى التحقق من بريدك الإلكتروني.",
+    "statusPrompt.btn": "التحقق من البريد الإلكتروني",
 
-    "verify.title": "التحقق من الجوال",
-    "verify.sub": "لعرض بيانات عضويتك نحتاج التحقق من رقم جوالك",
-    "verify.phone": "رقم الجوال",
+    "verify.title": "التحقق من البريد الإلكتروني",
+    "verify.sub": "لعرض بيانات عضويتك نحتاج التحقق من بريدك الإلكتروني",
     "verify.send": "إرسال رمز التحقق",
     "verify.resend": "إعادة إرسال الرمز",
     "verify.code": "رمز التحقق",
-    "verify.codeHelp": "أدخل الرمز المكوّن من 4 أرقام المرسل إلى جوالك",
-    "verify.codeSent": "أُرسل رمز التحقق إلى \u2066+966 {phone}\u2069.",
+    "verify.codeHelp": "أدخل الرمز المكوّن من 4 أرقام المرسل إلى بريدك",
     "verify.check": "تحقق",
     "verify.sending": "جارٍ إرسال الرمز…",
     "verify.checking": "جارٍ التحقق…",
     "verify.privacy": "لا نعرض أي بيانات شخصية قبل التحقق",
-    "verify.badPhone": "أدخل رقم جوال سعوديًا صحيحًا يبدأ بـ 5 ويتكوّن من 9 أرقام.",
     "verify.badCode": "أدخل الرمز كاملًا (4 أرقام).",
     "verify.failed": "تعذّر التحقق. أعد المحاولة.",
     "verify.registryDown": "تحققنا من رمزك، لكن سجل الأعضاء لا يرد الآن. حاول بعد قليل.",
     "verify.offline": "لا يوجد اتصال. تحقق من الإنترنت ثم أعد المحاولة.",
     "verify.cell": "الخانة {n}",
-    "verify.subEmail": "لعرض بيانات عضويتك نحتاج التحقق من بريدك الإلكتروني",
-    "verify.titleEmail": "التحقق من البريد الإلكتروني",
-    "verify.channel": "استلام الرمز عبر",
-    "verify.demoNotice": "خدمة إرسال رموز التحقق غير مفعّلة حاليًا. هذه محاكاة فقط، ولن يصلك رمز فعلي.",
-    "verify.viaWhatsapp": "واتساب",
-    "verify.viaEmail": "البريد الإلكتروني",
+    "verify.unavailable": "خدمة التحقق غير متاحة حاليًا. حاول لاحقًا، أو تواصل مع فريق الجمعية.",
     "verify.email": "البريد الإلكتروني",
-    "verify.codeHelpDemo": "في وضع المحاكاة، لن يصلك رمز فعلي.",
-    "verify.codeHelpEmail": "أدخل الرمز المكوّن من 4 أرقام المرسل إلى بريدك",
     "verify.badEmail": "أدخل بريدًا إلكترونيًا صحيحًا.",
-    "verify.codeSentDemo": "هذه محاكاة فقط؛ لم يُرسل رمز فعلي إلى \u2066{to}\u2069.",
     "verify.codeSentEmail": "أرسلنا رمزًا إلى \u2066{to}\u2069. صالح لمدة 5 دقائق. تحقق من مجلد الرسائل غير المرغوب فيها إن لم يصلك.",
-    "verify.codeSentWhatsapp": "أرسلنا رمزًا عبر واتساب إلى \u2066{to}\u2069. صالح لمدة 5 دقائق.",
     "verify.resendIn": "إعادة الإرسال بعد {s} ث",
     "verify.cooldown": "انتظر {s} قبل طلب رمز جديد.",
     "verify.rateLimited": "طلبت رموزًا كثيرة. حاول مرة أخرى بعد {m}.",
     "verify.deliveryEmail": "تعذّر إرسال البريد الآن. تحقق من العنوان أو حاول لاحقًا.",
-    "verify.deliveryWhatsapp": "تعذّر إرسال رسالة واتساب الآن. حاول لاحقًا أو استخدم البريد الإلكتروني.",
     "verify.wrongCode": "الرمز غير صحيح. بقي لك {n}.",
     "verify.expired": "انتهت صلاحية الرمز. اطلب رمزًا جديدًا.",
     "verify.tooMany": "تجاوزت عدد المحاولات. اطلب رمزًا جديدًا.",
     "verify.noCode": "لا يوجد رمز نشط. اطلب رمزًا جديدًا.",
+    "verify.changeEmail": "تغيير البريد",
+    "verify.why": "نتحقق من هويتك حتى لا يطّلع أحد غيرك على بيانات عضويتك. نستخدم البريد للتحقق فقط، ولا نحتفظ به بعده.",
 
     "status.title": "حالة العضوية",
-    "status.sub": "تم التحقق من جوالك. إليك بيانات عضويتك.",
-    "status.subNone": "تم التحقق من جوالك.",
+    "status.sub": "تم التحقق من بريدك الإلكتروني. إليك بيانات عضويتك.",
+    "status.subNone": "تم التحقق من بريدك الإلكتروني.",
     "status.type": "نوع العضوية",
     "status.active": "نشطة",
     "status.expired": "منتهية",
@@ -178,7 +170,7 @@ I18N.add({
     "status.renew": "تجديد العضوية",
     "status.source": "المصدر: سجل أعضاء الجمعية",
     "status.altCaption": "بعد التحقق",
-    "status.none": "الرقم غير مسجل لدينا",
+    "status.none": "هذا البريد غير مسجل لدينا",
     "status.noneBody": "يمكنك استعراض أنواع العضويات واختيار الأنسب لك.",
     "status.browse": "استعراض العضويات",
   },
@@ -186,7 +178,7 @@ I18N.add({
     "page.title": "SuperCX | Customer Experience Association assistant",
     "chat.new": "New chat",
     "hero.title": "Hi, I'm {assistant}",
-    "hero.sub": "Your assistant at the Customer Experience Association",
+    "hero.sub": "I answer your questions about the association and its memberships, help you choose a membership, and pass your request to the team.",
     "hero.start": "Start with a question",
     "start.fit": "Which membership suits me?",
     "start.compare": "Compare the memberships",
@@ -235,6 +227,7 @@ I18N.add({
     "voice.failed": "Couldn't transcribe the recording. Try again or type your question.",
     "voice.denied": "Microphone access was blocked. Allow it in your browser settings.",
     "voice.playFailed": "Couldn't play the audio.",
+    "voice.preparing": "Preparing…",
     "sugg.fit": "Which membership suits me?",
     "sugg.diff": "What's the difference between the memberships?",
     "sugg.vote": "Which membership lets me vote?",
@@ -286,68 +279,59 @@ I18N.add({
     "state.chatFailed": "Couldn't get an answer",
     "state.chatFailedBody": "Something went wrong for a moment. We kept your question; please try again shortly.",
     "state.retry": "Try again",
+    "state.contactTeam": "Contact the team",
+    "announce.reply": "{assistant}: {text}",
 
     "consent.summary": "I agree to send a summary of my question to the support team",
     "consent.preview": "Summary to be sent (personal data removed)",
     "consent.contact": "I agree that the support team may contact me (optional)",
-    "consent.contactLabel": "Contact method",
-    "consent.contactPh": "Your email or mobile number",
+    "consent.contactLabel": "Email address",
+    "consent.contactPh": "Your email address",
     "consent.send": "Send to the support team",
     "consent.no": "No, thanks",
     "consent.alt": "Or email them directly:",
     "consent.needSummary": "Please agree to send the summary first.",
-    "consent.needContact": "Enter a valid email or a Saudi mobile number (05XXXXXXXX), or untick the contact consent.",
+    "consent.needContact": "Enter a valid email address, or untick the contact consent.",
     "consent.sending": "Sending…",
     "consent.declined": "Nothing was sent. You can keep asking here.",
 
 
-    "statusPrompt": "To show your membership status I first need to verify your mobile number.",
-    "statusPrompt.btn": "Verify mobile number",
+    "statusPrompt": "To show your membership status I first need to verify your email.",
+    "statusPrompt.btn": "Verify email",
 
-    "verify.title": "Mobile verification",
-    "verify.sub": "To show your membership details we need to verify your mobile number",
-    "verify.phone": "Mobile number",
+    "verify.title": "Email verification",
+    "verify.sub": "To show your membership details we need to verify your email",
     "verify.send": "Send verification code",
     "verify.resend": "Resend code",
     "verify.code": "Verification code",
-    "verify.codeHelp": "Enter the 4-digit code sent to your mobile",
-    "verify.codeSent": "A demo code was sent to \u2066+966 {phone}\u2069.",
+    "verify.codeHelp": "Enter the 4-digit code sent to your email",
     "verify.check": "Verify",
     "verify.sending": "Sending code…",
     "verify.checking": "Verifying…",
     "verify.privacy": "We don't show any personal data before verification",
-    "verify.badPhone": "Enter a valid Saudi mobile number: 9 digits starting with 5.",
     "verify.badCode": "Enter the full 4-digit code.",
     "verify.failed": "Verification failed. Please try again.",
     "verify.registryDown": "Your code was verified, but the member registry isn't answering right now. Please try again shortly.",
     "verify.offline": "No connection. Check your internet and try again.",
     "verify.cell": "Digit {n}",
-    "verify.subEmail": "To show your membership details we need to verify your email",
-    "verify.titleEmail": "Email verification",
-    "verify.channel": "Receive the code by",
-    "verify.demoNotice": "Verification-code delivery is not enabled yet. This is a simulation; you will not receive a real code.",
-    "verify.viaWhatsapp": "WhatsApp",
-    "verify.viaEmail": "Email",
+    "verify.unavailable": "Verification isn't available right now. Try later, or contact the association's team.",
     "verify.email": "Email",
-    "verify.codeHelpDemo": "In simulation mode, you will not receive a real code.",
-    "verify.codeHelpEmail": "Enter the 4-digit code sent to your email",
     "verify.badEmail": "Enter a valid email address.",
-    "verify.codeSentDemo": "Simulation only; no real code was sent to \u2066{to}\u2069.",
     "verify.codeSentEmail": "We sent a code to \u2066{to}\u2069. It is valid for 5 minutes. Check your spam folder if it doesn't arrive.",
-    "verify.codeSentWhatsapp": "We sent a code on WhatsApp to \u2066{to}\u2069. It is valid for 5 minutes.",
     "verify.resendIn": "Resend in {s}s",
     "verify.cooldown": "Wait {s} before requesting a new code.",
     "verify.rateLimited": "Too many codes requested. Try again in {m}.",
     "verify.deliveryEmail": "Couldn't send the email right now. Check the address or try later.",
-    "verify.deliveryWhatsapp": "Couldn't send the WhatsApp message right now. Try later or use email.",
     "verify.wrongCode": "Incorrect code. {n} left.",
     "verify.expired": "The code has expired. Request a new one.",
     "verify.tooMany": "Too many attempts. Request a new code.",
     "verify.noCode": "No active code. Request a new one.",
+    "verify.changeEmail": "Change email",
+    "verify.why": "We verify it's you so no one else can see your membership details. Your email is used only for this check and isn't kept afterwards.",
 
     "status.title": "Membership status",
-    "status.sub": "Your mobile is verified. Here are your membership details.",
-    "status.subNone": "Your mobile is verified.",
+    "status.sub": "Your email is verified. Here are your membership details.",
+    "status.subNone": "Your email is verified.",
     "status.type": "Membership type",
     "status.active": "Active",
     "status.expired": "Expired",
@@ -357,7 +341,7 @@ I18N.add({
     "status.renew": "Renew membership",
     "status.source": "Source: the association's member registry",
     "status.altCaption": "After verification",
-    "status.none": "This number isn't registered with us",
+    "status.none": "This email isn't registered with us",
     "status.noneBody": "You can browse the membership types and choose the one that suits you.",
     "status.browse": "Browse memberships",
   },
@@ -377,6 +361,8 @@ let busy = false;
 let quizActive = false;
 let lastRecommended = null;  // keeps "Best for you" on later comparisons in the same chat
 let lastStatus = null;
+const asked = new Set();     // questions sent in this chat, so suggestions don't repeat them
+const announcer = document.getElementById("announcer");
 
 /* ---------- DOM helpers ---------- */
 function h(tag, props = {}, ...kids) {
@@ -405,7 +391,15 @@ function add(el) {
   return el;
 }
 
-function setBusy(on) { busy = on; sendBtn.disabled = on; micBtn.disabled = on && !recorder; }
+function setBusy(on) { busy = on; syncSend(); micBtn.disabled = on && !recorder; }
+// Send is active only when there is something to send.
+function syncSend() { sendBtn.disabled = busy || !input.value.trim(); }
+
+/* Screen readers hear each reply once, as text, instead of every card and form added to the log. */
+function announce(text) {
+  announcer.textContent = "";
+  setTimeout(() => { announcer.textContent = text; }, 60);
+}
 
 function setPlaceholder() { input.placeholder = t(quizActive ? "composer.phQuiz" : "composer.ph"); }
 
@@ -431,32 +425,90 @@ function renderStart() {
   I18N.icons();
 }
 
-/* Pill suggestions under the latest reply (only the newest reply keeps them). */
-function followUps(question) {
+/* Pill suggestions under the latest reply (only the newest reply keeps them), chosen by what
+   just happened: after a recommendation the cards already compare the tiers, after a comparison
+   the natural next step is "which suits me?". A topic already asked in this chat is not offered. */
+const SUGGESTIONS = {
+  fit: { label: "start.fit", covered: (q) => QUIZ_TRIGGER.test(q) },
+  compare: { label: "start.compare", covered: (q) => Tiers.isComparison(q) },
+  events: { label: "start.events", ask: "start.eventsQ", covered: (q) => /فعالي|event/i.test(q) },
+  vote: { label: "sugg.vote", covered: (q) => /تصويت|vote|voting/i.test(q) },
+};
+const NEXT = { recommend: ["vote", "events"], cards: ["fit", "vote", "events"], answer: ["fit", "compare", "events"] };
+function followUps(kind, question) {
   log.querySelectorAll(".followups").forEach((el) => el.remove());
-  const q = (question || "").trim();
-  const items = [["start.fit"], ["start.compare"], ["start.events", "start.eventsQ"]]
-    .map(([label, ask]) => ({ label: t(label), ask: t(ask || label) }))
-    .filter((it) => it.ask !== q && it.label !== q);
+  const items = (NEXT[kind] || NEXT.answer)
+    .map((k) => ({ ...SUGGESTIONS[k], label: t(SUGGESTIONS[k].label), ask: t(SUGGESTIONS[k].ask || SUGGESTIONS[k].label) }))
+    .filter((it) => ![...asked].some((q) => q === it.ask || q === it.label || it.covered(q)))
+    .slice(0, 2);
   const row = h("div", { class: "followups", role: "group", "aria-label": t("followups") },
-    ...items.slice(0, 2).map((it) => h("button", { class: "pill", type: "button", onclick: () => send(it.ask) }, it.label)),
-    h("a", { class: "pill", href: "#contact" }, t("followup.contact")));
+    ...items.map((it) => h("button", { class: "pill", type: "button", onclick: () => send(it.ask) }, it.label)),
+    h("a", { class: "pill", href: "#contact" }, ic("message-square", "icon-sm"), t("followup.contact")));
   return add(row);
 }
 
 function hideStart() { hero.hidden = true; document.body.classList.add("chatting"); }
 
 function resetChat() {
-  history = []; quizActive = false; lastRecommended = null; setBusy(false);
+  if (recorder?.state === "recording") recorder.stop();
+  player?.pause();
+  history = []; quizActive = false; lastRecommended = null; asked.clear(); setBusy(false);
   log.replaceChildren(hero);
   hero.hidden = false; document.body.classList.remove("chatting");
   if (location.hash && location.hash !== "#chat") location.hash = "#chat";
-  input.value = ""; setPlaceholder(); input.focus();
+  input.value = ""; setPlaceholder(); syncSend(); input.focus();
 }
 
 /* ---------- Messages ---------- */
 function userBubble(text) { return add(h("div", { class: "msg msg-user", dir: "auto" }, text)); }
 function botText(text, lang) { return add(h("div", { class: "msg msg-bot", dir: lang ? dirOf(lang) : "auto" }, h("p", { class: "msg-text" }, text))); }
+
+/* The agent's replies may use light markdown (paragraphs, "- " or "1." lists, **bold**, links).
+   They are built as DOM nodes from text, never as HTML, so nothing in a reply can inject markup. */
+const LIST_LINE = /^\s*(?:[•\-*]|(\d+)[.)])\s+(.*)$/;
+function inline(text) {
+  const out = [];
+  const re = /\*\*(.+?)\*\*|(https?:\/\/[^\s<>()]+[^\s<>().,،:;!?])/g;
+  let last = 0, m;
+  while ((m = re.exec(text))) {
+    if (m.index > last) out.push(text.slice(last, m.index));
+    out.push(m[1] != null ? h("strong", {}, m[1]) : h("a", { href: m[2], target: "_blank", rel: "noopener", dir: "ltr" }, m[2]));
+    last = re.lastIndex;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+function formatAnswer(text) {
+  const nodes = [];
+  let list = null, para = [];
+  const flush = () => {
+    if (para.length) nodes.push(h("p", {}, ...para.flatMap((line, i) => (i ? [h("br"), ...inline(line)] : inline(line)))));
+    para = [];
+  };
+  for (const raw of String(text || "").replace(/\r/g, "").split("\n")) {
+    const line = raw.replace(/^\s*#{1,6}\s+/, "").trim();
+    const m = line.match(LIST_LINE);
+    if (m) {
+      flush();
+      const tag = m[1] ? "ol" : "ul";
+      if (!list || list.tagName.toLowerCase() !== tag) { list = h(tag, {}); nodes.push(list); }
+      list.append(h("li", {}, ...inline(m[2])));
+    } else if (!line) { flush(); list = null; }
+    else { list = null; para.push(line); }
+  }
+  flush();
+  return nodes;
+}
+/* The same text without markdown symbols: for "Listen" and the screen-reader announcement. */
+const plainText = (text) => String(text || "").replace(/\*\*(.+?)\*\*/g, "$1").replace(/^\s*#{1,6}\s+/gm, "")
+  .replace(/^\s*[•\-*]\s+/gm, "").trim();
+
+function botAnswer(text, lang) {
+  const el = add(h("div", { class: "msg msg-bot", dir: lang ? dirOf(lang) : "auto" },
+    h("div", { class: "msg-text msg-rich" }, ...formatAnswer(text))));
+  announce(t("announce.reply", { text: plainText(text).slice(0, 240) }, lang));
+  return el;
+}
 
 /* The assistant's avatar and name above its turn (user messages have neither). */
 function agentMeta(l = I18N.lang) {
@@ -543,7 +595,7 @@ function renderReply(question, reply) {
 
   if (reply.action === "verify") {
     // Personal question: the agent never shows member data, it sends the user to verification.
-    const msg = botText(reply.answer, lang);
+    const msg = botAnswer(reply.answer, lang);
     msg.append(h("div", {}, h("a", { class: "chip", href: "#verify" }, ic("badge-check", "icon-sm"), t("statusPrompt.btn"))));
     addListen(msg, reply.answer, lang);
     I18N.icons();
@@ -551,8 +603,11 @@ function renderReply(question, reply) {
   }
 
   if (reply.action === "escalate") {
+    announce(t("announce.reply", { text: plainText(reply.answer).slice(0, 240) }, lang));
     if (reply.needs_contact) consentCard(question, reply, reply.answer);
-    else add(stateCard("warn", t("state.noInfo"), reply.answer));
+    // Never a dead end: the visitor can still reach the team.
+    else add(stateCard("warn", t("state.noInfo"), reply.answer,
+      { label: t("state.contactTeam"), onClick: () => { location.hash = "#contact"; } }));
     return;
   }
 
@@ -567,7 +622,7 @@ function renderReply(question, reply) {
         .filter((l) => !/^\s*([•\-*]|\d+[.)])\s/.test(l) && !/[:：]\s*$/.test(l))
         .join("\n").replace(/\n{3,}/g, "\n\n").trim();
     const shown = text || t("tier.cardsIntro", null, lang);
-    addListen(botText(shown, lang), shown, lang);
+    addListen(botAnswer(shown, lang), shown, lang);
     const block = add(tierCards(decision, ui, reply.chat_event_id));
     // On a phone the cards scroll sideways: bring the recommended one into view.
     const rec = block.querySelector(".tier.is-recommended");
@@ -576,14 +631,14 @@ function renderReply(question, reply) {
       // inline "center" works in both RTL and LTR scroll containers.
       setTimeout(() => rec.scrollIntoView({ inline: "center", block: "nearest", behavior: scrollBehavior() }), 50);
     }
-    followUps(question);
+    followUps(reply.action === "recommend" ? "recommend" : "cards", question);
     return;
   }
 
-  const msg = botText(reply.answer, lang);
+  const msg = botAnswer(reply.answer, lang);
   if (reply.sources?.length) msg.append(sourcesLine(reply.sources, ui));
   addListen(msg, reply.answer, lang);
-  followUps(question);
+  followUps("answer", question);
 }
 
 /* 03 Recommendation card (matched by tier_id, never by name) */
@@ -632,11 +687,9 @@ function tierCards(decision, lang, eventId) {
     h("p", { class: "footnote" }, t("tier.pending", null, lang)));
 }
 
-/* Same rules as the server: an email address or a Saudi mobile number. */
+/* Same rule as the server: replies and notifications go by email only. */
 function validContact(value) {
-  const v = value.trim();
-  if (/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v)) return true;
-  return /^(?:\+966|00966|966|0)?5\d{8}$/.test(toLatin(v).replace(/[\s-]/g, ""));
+  return /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(value.trim());
 }
 
 /* 04 Unpublished question. One card holds the notice, both consents and the send
@@ -676,9 +729,10 @@ function consentCard(question, reply, notice) {
         h("span", { class: "state-title" }, tl(reply.category ? "state.request" : "state.noInfo")),
         notice ? h("p", { class: "state-body", dir: "auto" }, notice) : null),
       h("hr", { class: "divider" }),
+      // What will be sent comes first, then its type, then the consent to send it.
+      h("div", { class: "preview" }, h("span", { class: "caption" }, tl("consent.preview")), h("p", { dir: "auto" }, summary)),
       h("div", { class: "field" }, h("label", { class: "label", for: `ct-${uid}` }, tl("consent.type")), categorySelect),
       h("label", { class: "check", for: `cs-${uid}` }, consentSummary, h("span", {}, tl("consent.summary"))),
-      h("div", { class: "preview" }, h("span", { class: "caption" }, tl("consent.preview")), h("p", { dir: "auto" }, summary)),
       h("label", { class: "check", for: `cc-${uid}` }, consentContact, h("span", {}, tl("consent.contact"))),
       contactField),
     error, status, sendButton, noButton,
@@ -784,6 +838,7 @@ function quizQ2() {
     btn.setAttribute("aria-pressed", "true");
     options.forEach((o) => { o.disabled = true; });
     quizActive = false; setPlaceholder();
+    asked.add(label);  // the chosen need counts as asked: no suggestion repeats it
     askAgent(label); // the agent recommends; the card is matched by tier_id
   };
   add(h("div", { class: "quiz" },
@@ -917,6 +972,7 @@ async function transcribe(blob) {
     setBusy(false);
     // The transcript goes into the box so the user can check or fix it before sending.
     input.value = text.trim();
+    syncSend();
     input.placeholder = t("voice.check");
     input.focus();
   } catch (err) {
@@ -932,6 +988,7 @@ micBtn.addEventListener("click", () => {
 });
 
 function listenButton(text, lang) {
+  text = plainText(text);
   const label = h("span", {}, t("voice.listen", null, lang));
   const btn = h("button", { class: "listen-btn", type: "button" }, ic("volume-2", "icon-sm"), label);
   let audioUrl = null;  // generated once per reply, replayed from memory
@@ -941,6 +998,7 @@ function listenButton(text, lang) {
     try {
       if (!audioUrl) {
         btn.disabled = true;
+        label.textContent = t("voice.preparing", null, lang);
         const res = await fetch("/api/speech/synthesize", {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ text: text.slice(0, 1500), lang }),
@@ -956,6 +1014,7 @@ function listenButton(text, lang) {
       label.textContent = t("voice.stopListen", null, lang);
       await player.play();
     } catch {
+      label.textContent = t("voice.listen", null, lang);
       add(stateCard("error", t("voice.playFailed")));
     } finally {
       btn.disabled = false;
@@ -967,6 +1026,7 @@ function listenButton(text, lang) {
 /* ---------- Send ---------- */
 function send(text) {
   if (busy || !text) return;
+  asked.add(text);
   hideStart();
   log.querySelectorAll(".followups").forEach((el) => el.remove());
   if (QUIZ_TRIGGER.test(text) && !quizActive) return startQuiz(text);
@@ -981,7 +1041,9 @@ form.addEventListener("submit", (e) => {
   if (!text || busy) return;
   input.value = "";
   send(text);
+  syncSend();
 });
+input.addEventListener("input", syncSend);
 document.getElementById("new-chat").addEventListener("click", resetChat);
 
 async function loadTiers() {
@@ -992,61 +1054,50 @@ async function loadTiers() {
 }
 
 /* =====================================================================
-   06 Phone verification (simulated) and 07 membership status
+   06 Email verification and 07 membership status
    ===================================================================== */
-const phoneForm = document.getElementById("phone-form");
-const phoneInput = document.getElementById("phone");
+const targetForm = document.getElementById("target-form");
 const emailInput = document.getElementById("verify-email");
-const phoneError = document.getElementById("phone-error");
+const targetError = document.getElementById("target-error");
 const sendCodeBtn = document.getElementById("send-code");
 const codeForm = document.getElementById("code-form");
 const codeError = document.getElementById("code-error");
 const codeSent = document.getElementById("code-sent");
-const demoNote = document.getElementById("verify-demo-note");
+const unavailableNote = document.getElementById("verify-unavailable");
 const checkBtn = document.getElementById("check-code");
+const changeTarget = document.getElementById("change-target");
+const codeDivider = document.getElementById("code-divider");
+let checking = false;
 const cells = [...document.querySelectorAll("#otp input")];
-let channels = { email: false, whatsapp: false, demo: true };
-let pending = null;     // { channel, phone?, email?, display } while a code is outstanding
+let pending = null;     // { channel, email, display } while a code is outstanding
 let cooldownTimer = null;
 
 const toLatin = (s) => s.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
-function normalizePhone(raw) {
-  let d = toLatin(raw).replace(/\D/g, "");
-  for (const p of ["00966", "966", "0"]) if (d.startsWith(p) && d.length - p.length === 9) { d = d.slice(p.length); break; }
-  return /^5\d{8}$/.test(d) ? d : null;
-}
 const normalizeEmail = (raw) => { const e = raw.trim().toLowerCase(); return /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(e) ? e : null; };
 function showError(el, key, vars) { el.textContent = key ? t(key, vars) : ""; el.hidden = !key; }
 function code() { return cells.map((c) => c.value).join(""); }
 function updateCheck() { checkBtn.disabled = !pending || code().length !== 4; }
-const selectedChannel = () => document.querySelector("input[name=channel]:checked")?.value || "whatsapp";
 
-/* Which channels exist decides what the page offers. With no provider configured,
-   the page says plainly that it is a simulation. */
+/* With no email service configured, no code can be sent: the page says so and offers nothing to fill in. */
+function setUnavailable(off) {
+  unavailableNote.hidden = !off;
+  targetForm.hidden = off;
+}
 async function loadChannels() {
-  try { channels = await (await fetch("/api/verify/channels")).json(); } catch { /* keep the simulation default */ }
-  demoNote.hidden = !channels.demo;
-  const both = channels.demo || (channels.email && channels.whatsapp);
-  document.getElementById("channel-switch").hidden = !both;
-  if (!both) document.querySelector(`input[name=channel][value=${channels.email ? "email" : "whatsapp"}]`).checked = true;
-  applyChannel();
+  try { setUnavailable(!(await (await fetch("/api/verify/channels")).json()).email); }
+  catch { /* unknown: the send step reports it if so */ }
 }
 
-function applyChannel() {
-  const email = selectedChannel() === "email";
-  document.getElementById("phone-group").hidden = email;
-  document.getElementById("email-group").hidden = !email;
-  document.getElementById("verify-title").textContent = t(email ? "verify.titleEmail" : "verify.title");
-  document.getElementById("verify-sub").textContent = t(email ? "verify.subEmail" : "verify.sub");
-  document.getElementById("code-help").textContent =
-    t(channels.demo ? "verify.codeHelpDemo" : email ? "verify.codeHelpEmail" : "verify.codeHelp");
+/* Step 2 (the code) appears only once a code is on its way; the address is locked meanwhile
+   and "Change email" goes back to step 1. */
+function showCodeStep(on) {
+  codeForm.hidden = !on; codeDivider.hidden = !on;
+  emailInput.readOnly = on;
 }
-document.querySelectorAll("input[name=channel]").forEach((r) => r.addEventListener("change", () => {
-  resetCode(); showError(phoneError, null); applyChannel();
-}));
 
 function resetCode() {
   pending = null; clearInterval(cooldownTimer);
+  showCodeStep(false);
   cells.forEach((c) => { c.value = ""; c.disabled = true; });
   codeSent.hidden = true; showError(codeError, null);
   sendCodeBtn.disabled = false; sendCodeBtn.textContent = t("verify.send");
@@ -1063,63 +1114,83 @@ function startCooldown(seconds) {
   tick(); cooldownTimer = setInterval(tick, 1000);
 }
 
+/* Fills the cells from index `from` with the digits of a pasted or autofilled code. */
+function spread(digits, from) {
+  digits.slice(0, 4 - from).split("").forEach((d, k) => { cells[from + k].value = d; });
+  cells[Math.min(from + digits.length, 3)].focus();
+}
+// A complete code is checked at once: no extra tap needed.
+function autoCheck() { updateCheck(); if (pending && !checking && code().length === 4) codeForm.requestSubmit(); }
+
 cells.forEach((cell, i) => {
   cell.setAttribute("aria-label", t("verify.cell", { n: i + 1 }));
-  cell.addEventListener("input", () => {
+  cell.addEventListener("input", (e) => {
     const digits = toLatin(cell.value).replace(/\D/g, "");
-    if (digits.length > 1) { // paste or autofill into one cell
-      digits.slice(0, 4 - i).split("").forEach((d, k) => { cells[i + k].value = d; });
-      cells[Math.min(i + digits.length, 3)].focus();
-    } else {
-      cell.value = digits;
-      if (digits && i < 3) cells[i + 1].focus();
+    if (digits.length > 1 && e.inputType !== "insertText") spread(digits, i);  // paste or SMS autofill
+    else {
+      cell.value = digits.slice(-1);  // typing over a filled cell replaces its digit
+      if (cell.value && i < 3) cells[i + 1].focus();
     }
-    updateCheck();
+    autoCheck();
   });
+  cell.addEventListener("paste", (e) => {
+    const digits = toLatin(e.clipboardData?.getData("text") || "").replace(/\D/g, "");
+    if (!digits) return;
+    e.preventDefault();
+    spread(digits, digits.length >= 4 ? 0 : i);  // a whole code always starts at the first cell
+    autoCheck();
+  });
+  cell.addEventListener("focus", () => cell.select());
   cell.addEventListener("keydown", (e) => {
     if (e.key === "Backspace" && !cell.value && i > 0) cells[i - 1].focus();
   });
 });
 
+changeTarget.addEventListener("click", () => {
+  resetCode(); showError(targetError, null);
+  emailInput.focus();
+});
+
 async function readError(res) { try { return (await res.json()).detail || {}; } catch { return {}; } }
 
-phoneForm.addEventListener("submit", async (e) => {
+targetForm.addEventListener("submit", async (e) => {
   e.preventDefault();
-  showError(phoneError, null);
-  const channel = selectedChannel();
-  const target = channel === "email" ? normalizeEmail(emailInput.value) : normalizePhone(phoneInput.value);
+  showError(targetError, null);
+  const target = normalizeEmail(emailInput.value);
   if (!target) {
-    showError(phoneError, channel === "email" ? "verify.badEmail" : "verify.badPhone");
-    (channel === "email" ? emailInput : phoneInput).focus();
+    showError(targetError, "verify.badEmail");
+    emailInput.focus();
     return;
   }
   const label = pending ? "verify.resend" : "verify.send";
   sendCodeBtn.disabled = true; sendCodeBtn.textContent = t("verify.sending");
-  const body = channel === "email" ? { channel, email: target, lang: I18N.lang } : { channel, phone: target, lang: I18N.lang };
+  const body = { channel: "email", email: target, lang: I18N.lang };
   try {
     if (!navigator.onLine) throw new TypeError("offline");
     const res = await fetch("/api/verify/send", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    if (res.status === 422) { showError(phoneError, channel === "email" ? "verify.badEmail" : "verify.badPhone"); sendCodeBtn.disabled = false; sendCodeBtn.textContent = t(label); return; }
+    if (res.status === 422) { showError(targetError, "verify.badEmail"); sendCodeBtn.disabled = false; sendCodeBtn.textContent = t(label); return; }
     if (res.status === 429) {
       const d = await readError(res);
-      showError(phoneError, d.code === "cooldown" ? "verify.cooldown" : "verify.rateLimited",
+      showError(targetError, d.code === "cooldown" ? "verify.cooldown" : "verify.rateLimited",
                 { s: I18N.count(d.retry_after || 30, "second"), m: I18N.count(Math.ceil((d.retry_after || 60) / 60), "minute") });
       startCooldown(d.retry_after || 30);
       return;
     }
-    if (res.status === 502) { showError(phoneError, channel === "email" ? "verify.deliveryEmail" : "verify.deliveryWhatsapp"); sendCodeBtn.disabled = false; sendCodeBtn.textContent = t(label); return; }
+    if (res.status === 503) { setUnavailable(true); resetCode(); return; }
+    if (res.status === 502) { showError(targetError, "verify.deliveryEmail"); sendCodeBtn.disabled = false; sendCodeBtn.textContent = t(label); return; }
     if (!res.ok) throw new Error(String(res.status));
     const data = await res.json();
-    pending = { ...body, display: channel === "email" ? target : `+966 ${target}`, demo: data.demo };
+    pending = { ...body, display: target };
+    showCodeStep(true);
     cells.forEach((c) => { c.disabled = false; c.value = ""; });
-    codeSent.textContent = t(data.demo ? "verify.codeSentDemo" : channel === "email" ? "verify.codeSentEmail" : "verify.codeSentWhatsapp", { to: pending.display });
+    codeSent.textContent = t("verify.codeSentEmail", { to: pending.display });
     codeSent.hidden = false;
     showError(codeError, null);
     updateCheck();
     cells[0].focus();
-    if (data.demo) { sendCodeBtn.disabled = false; sendCodeBtn.textContent = t("verify.resend"); } else startCooldown(30);
+    startCooldown(30);
   } catch (err) {
-    showError(phoneError, isOffline(err) ? "verify.offline" : "verify.failed");
+    showError(targetError, isOffline(err) ? "verify.offline" : "verify.failed");
     sendCodeBtn.disabled = false; sendCodeBtn.textContent = t(label);
   }
 });
@@ -1129,9 +1200,9 @@ codeForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   showError(codeError, null);
   if (!pending || code().length !== 4) { showError(codeError, "verify.badCode"); return; }
-  checkBtn.disabled = true;
+  checkBtn.disabled = true; checking = true;
   checkBtn.textContent = t("verify.checking");
-  const { display, demo, ...body } = pending;
+  const { display, ...body } = pending;
   try {
     if (!navigator.onLine) throw new TypeError("offline");
     const res = await fetch("/api/verify/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, code: code() }) });
@@ -1147,13 +1218,14 @@ codeForm.addEventListener("submit", async (e) => {
     if (res.status === 503) { showError(codeError, "verify.registryDown"); return; }
     if (!res.ok) throw new Error(String(res.status));
     lastStatus = await res.json();
-    // The number or email is not kept once verification is done.
-    phoneInput.value = ""; emailInput.value = "";
+    // The email is not kept once verification is done.
+    emailInput.value = "";
     resetCode();
     location.hash = "#status";
   } catch (err) {
     showError(codeError, isOffline(err) ? "verify.offline" : "verify.failed");
   } finally {
+    checking = false;
     checkBtn.textContent = t("verify.check");
     updateCheck();
   }
@@ -1216,14 +1288,16 @@ function renderStatus() {
   const s = lastStatus;
   if (!s) return;
   if (!s.registered) {
-    sub.textContent = t("status.subNone"); sub.dataset.i18n = "status.subNone";
+    const key = "status.subNone";
+    sub.textContent = t(key); sub.dataset.i18n = key;
     body.replaceChildren(h("section", { class: "card card-white status-alt" },
       h("h2", {}, t("status.none")),
       h("p", {}, t("status.noneBody")),
       h("button", { class: "btn btn-secondary btn-block", type: "button", onclick: () => { location.hash = "#chat"; send(t("sugg.diff")); } }, t("status.browse"))));
     return;
   }
-  sub.textContent = t("status.sub"); sub.dataset.i18n = "status.sub";
+  const key = "status.sub";
+  sub.textContent = t(key); sub.dataset.i18n = key;
   const tier = tiersById[s.tier_id];
   const pct = Math.max(0, Math.min(100, Math.round((s.days_remaining / s.period_days) * 100)));
   body.replaceChildren(h("section", { class: "card card-white status-card" },
@@ -1269,8 +1343,7 @@ window.addEventListener("hashchange", markNav);
 document.addEventListener("langchange", () => {
   renderStart(); setPlaceholder(); markNav();
   cells.forEach((c, i) => c.setAttribute("aria-label", t("verify.cell", { n: i + 1 })));
-  applyChannel();
-  if (pending) codeSent.textContent = t(pending.demo ? "verify.codeSentDemo" : pending.channel === "email" ? "verify.codeSentEmail" : "verify.codeSentWhatsapp", { to: pending.display });
+  if (pending) codeSent.textContent = t("verify.codeSentEmail", { to: pending.display });
   renderStatus();
   if (!document.getElementById("view-requests").hidden) Requests.render(false);
 });

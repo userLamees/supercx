@@ -41,8 +41,8 @@ python -m app.preflight --secrets
 |---|---|
 | المساعد الذكي | `OPENAI_API_KEY` |
 | البريد (رموز التحقق والإشعارات) | `BREVO_API_KEY` و`MAIL_FROM` (مجاني من brevo.com، ويعمل حتى لو كانت منافذ SMTP مغلقة)؛ أو بدلًا منه `SMTP_HOST`، `SMTP_PORT`، `SMTP_USERNAME`، `SMTP_PASSWORD`، `SMTP_FROM` |
-| واتساب | `TWILIO_ACCOUNT_SID`، `TWILIO_AUTH_TOKEN`، `TWILIO_WHATSAPP_FROM`، `TWILIO_REPLY_TEMPLATE_SID` |
 | سجل الأعضاء | `MEMBER_REGISTRY=api`، `MEMBER_REGISTRY_URL`، `MEMBER_REGISTRY_TOKEN` |
+| تنبيه يومي بالطلبات المتأخرة | `TEAM_ALERT_EMAIL` (بريد الفريق؛ وإن تُرك يُستخدم `CASE_EMAIL_TO`)، و`OVERDUE_DIGEST_HOUR` (الساعة بتوقيت الرياض، افتراضيًا 8) |
 | إرسال الطلبات لنظام الجمعية | `CASE_SYNC=webhook` مع `CASE_WEBHOOK_URL` و`CASE_WEBHOOK_SECRET`، أو `CASE_SYNC=email` مع `CASE_EMAIL_TO` |
 | عنوان الروابط في الإشعارات | `PUBLIC_BASE_URL` (اختياري: يُؤخذ من عنوان Replit تلقائيًا؛ اضبطه إن ربطتم نطاقًا خاصًا) |
 
@@ -58,16 +58,7 @@ python -m app.preflight
 
 3. افتح `/support` وادخل بـ `STAFF_ADMIN_EMAIL` وكلمة المرور المؤقتة، ثم غيّرها.
 
-## 5. المساعد على واتساب
-- **الآن (تجريبي):** من لوحة الموظف ← **واتساب**، جرّب المحادثة كاملة دون أي إعداد.
-- **للتشغيل الفعلي:**
-  1. أنشئ حساب Twilio وفعّل WhatsApp (للتجربة: WhatsApp Sandbox، وللإنتاج: رقم الجمعية بعد اعتماد Meta).
-  2. أضف `TWILIO_ACCOUNT_SID` و`TWILIO_AUTH_TOKEN` و`TWILIO_WHATSAPP_FROM` في Secrets.
-  3. في Twilio، اجعل رابط الرسائل الواردة (When a message comes in):
-     `https://<عنوان التطبيق>/api/whatsapp/webhook` بطريقة POST.
-  4. أرسل «السلام عليكم» إلى الرقم. التطبيق يتحقق من توقيع Twilio في كل رسالة.
-
-## 6. بيانات تجريبية للعرض (اختياري)
+## 5. بيانات تجريبية للعرض (اختياري)
 لملء لوحة الموظف بأمثلة (أسئلة، طلبات، إشعارات، وحسابان تجريبيان):
 
 ```bash
@@ -76,13 +67,13 @@ python -m app.seed_demo
 
 يطبع كلمة مرور الحسابين التجريبيين مرة واحدة. لا تشغّله على قاعدة الإنتاج بعد بدء الاستخدام الفعلي.
 
-## 7. النشر (Deploy)
+## 6. النشر (Deploy)
 - **أنصح بـ Reserved VM**: الإشعارات وإرسال الطلبات تعمل بعد الرد على الزائر، وحدود المحاولات محفوظة في الذاكرة؛ والخادم الدائم يضمن الاثنين.
 - مع **Autoscale** اجعل الحد الأقصى نسخة واحدة، واعلم أن العمل بعد الرد قد يتأخر إذا نام الخادم.
 - أوامر البناء والتشغيل جاهزة في `.replit`: البناء `pip install -r requirements.txt`، والتشغيل `uvicorn` مع `--proxy-headers` (ليرى التطبيق عنوان الزائر الحقيقي وhttps خلف وكيل Replit).
 - بعد النشر: افتح الرابط، جرّب محادثة، وأرسل طلبًا، وتأكد أنه ظهر في لوحة الموظف.
 
-## 8. بعد الإطلاق
+## 7. بعد الإطلاق
 - **نسخ احتياطي**: قبل أي تحديث يضيف ملف migration جديدًا (`migrations/versions/`)، خذ نسخة من قاعدة البيانات من أداة Database.
 - **التحديث**: ادمج في `main` على GitHub، ثم في Replit اسحب التحديث (Git ← Pull) وأعد النشر. الجداول تتحدث تلقائيًا.
 - **إيقاف رمز الفريق المشترك** بعد إنشاء حسابات الفريق: `ALLOW_SUPPORT_TOKEN=false`.

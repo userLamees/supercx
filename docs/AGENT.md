@@ -15,7 +15,7 @@ tested, and what is left to finish.
 |---|---|
 | Answer from the association's approved information (services, FAQ, news, events) | RAG over the FAQ table (`app/knowledge.py`) and live membership data from cxa.sa |
 | Give general information directly | `answer` replies with the source link and the date it was last checked |
-| Verify the user before personal membership information | Personal questions return `verify`; the UI starts the email or WhatsApp code flow. The agent never receives member data |
+| Verify the user before personal membership information | Personal questions return `verify`; the UI starts the email code flow. The agent never receives member data |
 | Link membership information to the association's record | After verification, `/api/verify/check` reads the member registry (`app/verify.py`) |
 | Route to the right channel when there is no reliable answer | `escalate` with a redacted summary and request type, saved as a support case |
 | Classify the request and hand it over with a summary (idea 35) | The router sets the category (inquiry, complaint, suggestion, service) and writes the summary |

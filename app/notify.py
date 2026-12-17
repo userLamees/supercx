@@ -1,6 +1,7 @@
-"""Tell the visitor that the team replied to their case, by email (Brevo API or SMTP, see mailer.py) or WhatsApp (Twilio).
+"""Tell the visitor that the team replied to their case, by email (Brevo API or SMTP, see mailer.py).
 
-- The channel follows the contact the visitor gave with consent: an email address or a Saudi mobile.
+- The message goes to the email address the visitor gave with consent. Any other contact
+  (an older case with a phone number) is skipped and shown to staff as "unsupported".
 - The message carries the case number and a link to "My requests" only. The reply itself stays
   behind the tracking code, and the tracking code is never sent (only its hash is stored).
 - With a provider configured the message is sent for real. Without one, it is kept in a demo
@@ -8,19 +9,17 @@
 - Every attempt is a Notification row: staff see whether it was sent, simulated, skipped or failed,
   and can send it again. A failed send never undoes the reply.
 """
-import json
 import logging
 from datetime import datetime, timezone
 from typing import Optional
 from urllib.parse import quote
 
-import httpx
 from sqlmodel import Session, select
 
 from . import config, mailer, otp
 from .cases import case_reference
 from .db import Notification, SupportCase, engine
-from .verify import normalize_email, normalize_phone
+from .verify import normalize_email
 
 log = logging.getLogger(__name__)
 
@@ -32,14 +31,12 @@ _TEXT = {
         "body": ("مرحبًا،\n\nرد فريق جمعية تجربة العميل على طلبك رقم {ref}.\n"
                  "لقراءة الرد افتح الرابط وأدخل رمز المتابعة الذي ظهر لك عند الإرسال:\n{link}\n\n"
                  "لا تشارك رمز المتابعة مع أحد. هذه رسالة آلية من SuperCX."),
-        "whatsapp": "رد فريق جمعية تجربة العميل على طلبك رقم {ref}. اقرأ الرد برمز المتابعة: {link}",
     },
     "en": {
         "subject": "The Customer Experience Association replied to your request {ref}",
         "body": ("Hello,\n\nThe Customer Experience Association team replied to your request {ref}.\n"
                  "To read the reply, open the link and enter the tracking code you were given when you sent it:\n{link}\n\n"
                  "Don't share your tracking code with anyone. This is an automated message from SuperCX."),
-        "whatsapp": "The Customer Experience Association replied to your request {ref}. Read it with your tracking code: {link}",
     },
 }
 
@@ -50,28 +47,20 @@ def _now() -> datetime:
 
 # ---------- channel and recipient ----------
 def route(contact: str) -> tuple[str, Optional[str]]:
-    """('email', address) | ('whatsapp', '+9665XXXXXXXX') | ('none', None)."""
-    contact = (contact or "").strip()
-    if not contact:
-        return "none", None
-    if "@" in contact:
-        email = normalize_email(contact)
-        return ("email", email) if email else ("none", None)
-    phone = normalize_phone(contact)
-    return ("whatsapp", f"+966{phone}") if phone else ("none", None)
+    """('email', address) | ('none', None)."""
+    email = normalize_email((contact or "").strip()) if "@" in (contact or "") else None
+    return ("email", email) if email else ("none", None)
 
 
 def mask(channel: str, to: Optional[str]) -> str:
     if not to:
         return ""
-    if channel == "email":
-        name, _, domain = to.partition("@")
-        return f"{name[:1]}***@{domain}"
-    return f"{to[:5]}{'*' * (len(to) - 7)}{to[-2:]}"
+    name, _, domain = to.partition("@")
+    return f"{name[:1]}***@{domain}"
 
 
 def provider_ready(channel: str) -> bool:
-    return {"email": otp.email_configured, "whatsapp": otp.whatsapp_configured}.get(channel, lambda: False)()
+    return channel == "email" and otp.email_configured()
 
 
 def status_link(base_url: str, ref: str) -> str:
@@ -84,19 +73,7 @@ def send_email(to: str, subject: str, body: str) -> None:
     mailer.send(to, subject, body)
 
 
-def send_whatsapp(to: str, body: str, ref: str, link: str) -> None:
-    url = f"https://api.twilio.com/2010-04-01/Accounts/{config.TWILIO_ACCOUNT_SID}/Messages.json"
-    data = {"From": config.TWILIO_WHATSAPP_FROM, "To": f"whatsapp:{to}"}
-    if config.TWILIO_REPLY_TEMPLATE_SID:  # approved template: works outside the 24-hour window
-        data["ContentSid"] = config.TWILIO_REPLY_TEMPLATE_SID
-        data["ContentVariables"] = json.dumps({"1": ref, "2": link}, ensure_ascii=False)
-    else:
-        data["Body"] = body
-    response = httpx.post(url, auth=(config.TWILIO_ACCOUNT_SID, config.TWILIO_AUTH_TOKEN), timeout=15, data=data)
-    response.raise_for_status()
-
-
-SENDERS = {"email": send_email, "whatsapp": send_whatsapp}
+SENDERS = {"email": send_email}
 
 
 # ---------- queue and deliver ----------
@@ -112,7 +89,7 @@ def queue_reply(session: Session, case: SupportCase, base_url: str, update: bool
     note = Notification(case_id=case.id, kind="case.reply_update" if update else "case.reply",
                         channel=channel, recipient=mask(channel, to),
                         subject=text["subject"].format(ref=ref) if channel == "email" else "",
-                        body=(text["whatsapp"] if channel == "whatsapp" else text["body"]).format(ref=ref, link=link),
+                        body=text["body"].format(ref=ref, link=link),
                         link=link,
                         demo=channel != "none" and not provider_ready(channel))
     if channel == "none":
@@ -138,10 +115,7 @@ def deliver(notification_id: str) -> None:
             note.sent_at = _now()
         else:
             try:
-                if note.channel == "email":
-                    SENDERS["email"](to, note.subject, note.body)
-                else:
-                    SENDERS["whatsapp"](to, note.body, case_reference(note.case_id), note.link)
+                SENDERS["email"](to, note.subject, note.body)
                 note.status, note.demo, note.error, note.sent_at = "sent", False, None, _now()
             except Exception as exc:  # noqa: BLE001 (any provider error is recorded, never raised)
                 log.warning("notification %s failed: %s", note.id, type(exc).__name__)

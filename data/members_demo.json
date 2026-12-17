@@ -1,5 +1,5 @@
 {
-  "_note": "Simulated member registry for the verification demo. Not real people. Expiry is relative to today so the demo does not go stale. To try a real email or WhatsApp code with your own address, copy this file outside git, add yourself, and set MEMBERS_FILE to its path.",
+  "_note": "Simulated member registry for the verification demo. Not real people. Expiry is relative to today so the demo does not go stale. To try a real email code with your own address, copy this file outside git, add yourself, and set MEMBERS_FILE to its path.",
   "members": [
     {
       "phone": "500000001",

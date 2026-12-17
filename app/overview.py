@@ -115,9 +115,14 @@ def build(session: Session, p: Period) -> Overview:
     daily = [DayCount(date=d.isoformat(), total=v[0], escalated=v[1], answered=v[2]) for d, v in sorted(days.items())]
 
     # Open requests are a "now" number: not limited by the period.
-    open_rows = session.exec(select(SupportCase.created_at, SupportCase.status).where(
+    # A follow-up restarts the expected reply time (awaiting_since).
+    open_rows = session.exec(select(SupportCase.created_at, SupportCase.awaiting_since, SupportCase.status).where(
         SupportCase.status.in_([CaseStatus.new, CaseStatus.in_progress]))).all()
-    overdue = sum(is_overdue(created, st) for created, st in open_rows)
+    overdue = sum(is_overdue(since or created, st) for created, since, st in open_rows)
+
+    # Visitors' verdicts on the team's replies, rated in the period.
+    rated = session.exec(select(SupportCase.rating).where(SupportCase.rating.is_not(None),
+                                                          *p.where(SupportCase.rated_at))).all()
 
     top = session.exec(select(UnansweredQuestion).where(
         UnansweredQuestion.resolved == False, *p.where(UnansweredQuestion.last_seen))  # noqa: E712
@@ -133,6 +138,7 @@ def build(session: Session, p: Period) -> Overview:
         top_unanswered=[OverviewQuestion(id=q.id, question=q.question, count=q.count, last_seen=_iso(q.last_seen)) for q in top],
         recent_cases=[OverviewCase(id=c.id, reference=case_reference(c.id), created_at=_iso(c.created_at),
                                    category=c.category or "inquiry", status=c.status,
-                                   overdue=is_overdue(c.created_at, c.status)) for c in recent],
+                                   overdue=is_overdue(c.awaiting_since or c.created_at, c.status)) for c in recent],
         verified_answers=_metric(sourced, total), handoff_success=_metric(handed_off, escalated),
-        register_after_recommend=_metric(registered, recommended), demo_events=demo)
+        register_after_recommend=_metric(registered, recommended), demo_events=demo,
+        satisfaction=_metric(sum(r == "helpful" for r in rated), len(rated)))

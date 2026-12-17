@@ -28,14 +28,12 @@ from sqlmodel import Session, select
 
 from .. import cases, config, mailer, otp
 from ..db import CaseSync, SupportCase, engine
+from . import team_email
 
 log = logging.getLogger(__name__)
 
 MODES = ("off", "demo", "webhook", "email")
 MAX_ATTEMPTS = 5
-_CATEGORY_AR = {"unanswered": "سؤال غير مجاب", "inquiry": "استفسار", "complaint": "شكوى",
-                "suggestion": "مقترح", "service": "طلب خدمة"}
-_STATUS_AR = {"new": "جديد", "in_progress": "قيد المعالجة", "replied": "تم الرد", "closed": "مغلق"}
 
 
 def _now() -> datetime:
@@ -67,7 +65,7 @@ def target() -> str:
     return m if m in ("webhook", "email") and configured() else "demo"
 
 
-def payload(case: SupportCase, event: str) -> dict:
+def payload(case: SupportCase, event: str, follow_up: Optional[str] = None) -> dict:
     status = case.status.value if hasattr(case.status, "value") else str(case.status)
     data = {
         "event": event,
@@ -83,12 +81,15 @@ def payload(case: SupportCase, event: str) -> dict:
             "tier_id": case.tier_id,
             "created_at": _iso(case.created_at),
             "updated_at": _iso(case.updated_at),
-            "due_at": _iso(cases.due_at(case.created_at)),
+            "due_at": _iso(cases.due_at(case.awaiting_since or case.created_at)),
         },
     }
     if event == "case.replied":
         data["case"]["reply"] = case.reply
         data["case"]["replied_at"] = _iso(case.replied_at)
+    if event == "case.follow_up":  # the visitor wrote back after the reply (redacted when saved)
+        data["case"]["reply"] = case.reply
+        data["case"]["follow_up"] = follow_up
     return data
 
 
@@ -108,37 +109,21 @@ def send_webhook(body: bytes, event: str, delivery_id: str) -> Optional[str]:
         return None
 
 
-def send_email(subject: str, text: str) -> None:
-    mailer.send(config.CASE_EMAIL_TO, subject, text)
+def send_email(subject: str, text: str, html: str | None = None) -> None:
+    mailer.send(config.CASE_EMAIL_TO, subject, text, html)
 
 
 SENDERS = {"webhook": send_webhook, "email": send_email}
 
 
-def email_text(data: dict) -> tuple[str, str]:
-    c = data["case"]
-    kind = {"case.created": "طلب جديد", "case.replied": "رد على طلب", "case.status": "تغيّر حالة طلب"}[data["event"]]
-    subject = f"{kind} {c['reference']} · {_CATEGORY_AR.get(c['category'], c['category'])}"
-    lines = [f"رقم الحالة: {c['reference']}", f"النوع: {_CATEGORY_AR.get(c['category'], c['category'])}",
-             f"الحالة: {_STATUS_AR.get(c['status'], c['status'])}", f"اللغة: {c['language']}",
-             f"وسيلة التواصل: {c['contact'] or 'لم يترك وسيلة تواصل'}", f"الرد المتوقع قبل: {c['due_at']}",
-             "", "نص الطلب:", c["question"]]
-    if c.get("summary") and c["summary"] != c["question"]:
-        lines += ["", "الملخص:", c["summary"]]
-    if c.get("reply"):
-        lines += ["", "رد الفريق:", c["reply"]]
-    lines += ["", "أُرسلت هذه الرسالة آليًا من SuperCX."]
-    return subject, "\n".join(lines)
-
-
 # ---------- queue and deliver ----------
-def queue(session: Session, case: SupportCase, event: str) -> Optional[CaseSync]:
+def queue(session: Session, case: SupportCase, event: str, follow_up: Optional[str] = None) -> Optional[CaseSync]:
     """Adds a CaseSync for the event (not committed). None when syncing is off."""
     if mode() == "off":
         return None
     where = target()
     row = CaseSync(case_id=case.id, event=event, target=where, demo=where == "demo",
-                   payload=json.dumps(payload(case, event), ensure_ascii=False))
+                   payload=json.dumps(payload(case, event, follow_up), ensure_ascii=False))
     session.add(row)
     return row
 
@@ -158,7 +143,7 @@ def deliver(sync_id: str) -> None:
                     external = SENDERS["webhook"](row.payload.encode(), row.event, row.id)
                     row.external_id = external or row.external_id
                 else:
-                    SENDERS["email"](*email_text(json.loads(row.payload)))
+                    SENDERS["email"](*team_email.build(json.loads(row.payload)))
                 row.status, row.sent_at, row.error = "sent", _now(), None
             except Exception as exc:  # noqa: BLE001 (any delivery error is recorded, never raised)
                 log.warning("case sync %s failed: %s", row.id, type(exc).__name__)

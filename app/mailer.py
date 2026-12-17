@@ -37,18 +37,22 @@ def configured() -> bool:
     return bool(provider())
 
 
-def send(to: str, subject: str, body: str) -> None:
-    """Raises on any failure, so callers can report it."""
+def send(to: str, subject: str, body: str, html: str | None = None) -> None:
+    """Sends `body` as plain text, plus `html` when given (mail apps show the HTML, the text is
+    the fallback). Raises on any failure, so callers can report it."""
     if provider() == "brevo":
-        _send_brevo(to, subject, body)
+        _send_brevo(to, subject, body, html)
     else:
-        _send_smtp(to, subject, body)
+        _send_smtp(to, subject, body, html)
 
 
-def _send_brevo(to: str, subject: str, body: str) -> None:
-    response = httpx.post(BREVO_URL, timeout=15, headers={"api-key": config.BREVO_API_KEY, "accept": "application/json"},
-                          json={"sender": {"name": config.MAIL_FROM_NAME, "email": sender()},
-                                "to": [{"email": to}], "subject": subject, "textContent": body})
+def _send_brevo(to: str, subject: str, body: str, html: str | None) -> None:
+    message = {"sender": {"name": config.MAIL_FROM_NAME, "email": sender()},
+               "to": [{"email": to}], "subject": subject, "textContent": body}
+    if html:
+        message["htmlContent"] = html
+    response = httpx.post(BREVO_URL, timeout=15, json=message,
+                          headers={"api-key": config.BREVO_API_KEY, "accept": "application/json"})
     if response.is_error:
         # Brevo explains the problem (unverified sender, bad key, daily limit); show it in the logs.
         try:
@@ -59,10 +63,12 @@ def _send_brevo(to: str, subject: str, body: str) -> None:
     response.raise_for_status()
 
 
-def _send_smtp(to: str, subject: str, body: str) -> None:
+def _send_smtp(to: str, subject: str, body: str, html: str | None) -> None:
     msg = EmailMessage()
     msg["Subject"], msg["From"], msg["To"] = subject, formataddr((config.MAIL_FROM_NAME, sender())), to
     msg.set_content(body)
+    if html:
+        msg.add_alternative(html, subtype="html")
     smtp_cls = smtplib.SMTP_SSL if config.SMTP_SSL else smtplib.SMTP
     with smtp_cls(config.SMTP_HOST, config.SMTP_PORT, timeout=15) as smtp:
         if not config.SMTP_SSL:

@@ -57,6 +57,35 @@ window.Requests = (function () {
       "track.failed": "تعذّر البحث الآن. حاول مرة أخرى.",
       "track.offline": "لا يوجد اتصال بالإنترنت.",
       "track.added": "أُضيف الطلب إلى «طلباتي».",
+      "confirm.copyFailed": "لم يسمح المتصفح بالنسخ. حدّدنا الرمز لك، انسخه يدويًا.",
+      "req.updated": "آخر تحديث: {date}",
+      "req.next.new": "وصل طلبك إلى الفريق وسيُراجَع قريبًا.",
+      "req.next.in_progress": "يعمل الفريق على طلبك الآن.",
+      "req.next.replied": "اقرأ رد الفريق أعلاه. إن بقي عندك سؤال عن الطلب نفسه، أضف متابعة.",
+      "req.next.closed": "أُغلق هذا الطلب. يمكنك إضافة متابعة عليه، أو إرسال طلب جديد لموضوع آخر.",
+      "req.next.followUp": "وصلت متابعتك إلى الفريق، وسيرد عليها في الطلب نفسه.",
+      "req.youWrote": "متابعتك",
+      "req.rate.ask": "هل أفادك الرد؟",
+      "req.rate.helpful": "أفادني",
+      "req.rate.not_helpful": "لم يفدني",
+      "req.rate.thanks": "شكرًا، وصل تقييمك للفريق.",
+      "req.rate.sorry": "نأسف لذلك. أخبر الفريق بما ينقص في متابعة، وسيرد عليك في الطلب نفسه.",
+      "req.followUp.add": "إضافة متابعة",
+      "req.followUp.label": "متابعتك على هذا الطلب",
+      "req.followUp.help": "لا تكتب بيانات شخصية. تُحذف أرقام الجوال والبريد من النص تلقائيًا.",
+      "req.followUp.send": "إرسال المتابعة",
+      "req.followUp.sending": "جارٍ الإرسال…",
+      "req.followUp.cancel": "إلغاء",
+      "req.followUp.short": "اكتب متابعتك (حرفان على الأقل).",
+      "req.followUp.sent": "أُرسلت متابعتك.",
+      "req.followUp.waiting": "الفريق لم يرد على متابعتك السابقة بعد. يمكنك الكتابة مجددًا بعد رده.",
+      "req.followUp.tooMany": "وصل هذا الطلب للحد الأقصى من المتابعات. أرسل طلبًا جديدًا إن احتجت.",
+      "req.actionFailed": "تعذّر الإرسال. أعد المحاولة.",
+      "req.closedGroup": "طلبات مغلقة ({n})",
+      "req.removeAsk": "إزالة هذا الطلب من هذا الجهاز؟ لن يُحذف من نظام الجمعية.",
+      "req.removeYes": "إزالة",
+      "req.removeNo": "إلغاء",
+      "req.refreshing": "جارٍ تحديث الحالة…",
     },
     en: {
       "req.nav": "My requests",
@@ -109,6 +138,35 @@ window.Requests = (function () {
       "track.failed": "Couldn't search right now. Please try again.",
       "track.offline": "No internet connection.",
       "track.added": "Added to My requests.",
+      "confirm.copyFailed": "Your browser blocked copying. The code is selected; copy it by hand.",
+      "req.updated": "Last update: {date}",
+      "req.next.new": "Your request reached the team and will be reviewed soon.",
+      "req.next.in_progress": "The team is working on your request.",
+      "req.next.replied": "Read the team's reply above. If you still have a question about this request, add a follow-up.",
+      "req.next.closed": "This request is closed. You can add a follow-up to it, or send a new request for something else.",
+      "req.next.followUp": "Your follow-up reached the team. They will answer on this same request.",
+      "req.youWrote": "Your follow-up",
+      "req.rate.ask": "Was this reply helpful?",
+      "req.rate.helpful": "Helpful",
+      "req.rate.not_helpful": "Not helpful",
+      "req.rate.thanks": "Thank you, the team has your rating.",
+      "req.rate.sorry": "Sorry about that. Tell the team what's missing in a follow-up, and they'll answer on this request.",
+      "req.followUp.add": "Add a follow-up",
+      "req.followUp.label": "Your follow-up on this request",
+      "req.followUp.help": "Don't include personal details. Phone numbers and emails are removed from the text automatically.",
+      "req.followUp.send": "Send follow-up",
+      "req.followUp.sending": "Sending…",
+      "req.followUp.cancel": "Cancel",
+      "req.followUp.short": "Write your follow-up (at least 2 characters).",
+      "req.followUp.sent": "Your follow-up was sent.",
+      "req.followUp.waiting": "The team hasn't answered your last follow-up yet. You can write again after they reply.",
+      "req.followUp.tooMany": "This request has reached the follow-up limit. Send a new request if you need to.",
+      "req.actionFailed": "Couldn't send. Please try again.",
+      "req.closedGroup": "Closed requests ({n})",
+      "req.removeAsk": "Remove this request from this device? It won't be deleted from the association's system.",
+      "req.removeYes": "Remove",
+      "req.removeNo": "Cancel",
+      "req.refreshing": "Updating status…",
     },
   });
 
@@ -145,6 +203,17 @@ window.Requests = (function () {
     if (!res.ok) throw new Error(String(res.status));
     return res.json();
   }
+  // Rate the reply or write a follow-up: same case number + tracking code as tracking.
+  async function post(path, it, extra) {
+    if (!navigator.onLine) throw new TypeError("offline");
+    const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reference: it.ref, code: it.code, ...extra }) });
+    if (res.ok) return { data: await res.json() };
+    let code = null;
+    try { code = (await res.json()).detail?.code; } catch { /* no body */ }
+    return { error: res.status === 429 ? "tooMany" : code || "failed" };
+  }
+
   async function refresh() {
     const list = load();
     const results = await Promise.all(list.map(async (it) => {
@@ -193,12 +262,25 @@ window.Requests = (function () {
   /* ---------- 05 Confirmation, inside the chat ---------- */
   function confirmCard(data, l, saved) {
     const copyBtn = h("button", { class: "icon-btn", type: "button", "aria-label": t("confirm.copy", null, l), title: t("confirm.copy", null, l) }, ic("copy"));
+    const copyNote = h("span", { class: "copy-note", role: "status", "aria-live": "polite" });
+    const codeEl = h("strong", { class: "tracking-code", dir: "ltr" }, data.tracking_code);
+    let revert = null;
     copyBtn.addEventListener("click", async () => {
+      clearTimeout(revert);
       try {
         await navigator.clipboard.writeText(`${data.reference} · ${data.tracking_code}`);
-        copyBtn.replaceChildren(ic("check")); copyBtn.setAttribute("aria-label", t("confirm.copied", null, l));
+        copyBtn.replaceChildren(ic("check")); copyBtn.classList.add("is-done");
+        copyNote.classList.remove("is-failed"); copyNote.textContent = t("confirm.copied", null, l);
         I18N.icons();
-      } catch { /* clipboard blocked: the code stays visible to copy by hand */ }
+        revert = setTimeout(() => {
+          copyBtn.replaceChildren(ic("copy")); copyBtn.classList.remove("is-done"); copyNote.textContent = ""; I18N.icons();
+        }, 2500);
+      } catch {
+        // Clipboard blocked: select the code so it can be copied by hand.
+        const range = document.createRange(); range.selectNodeContents(codeEl);
+        const sel = getSelection(); sel.removeAllRanges(); sel.addRange(range);
+        copyNote.classList.add("is-failed"); copyNote.textContent = t("confirm.copyFailed", null, l);
+      }
     });
     const fact = (label, value, attrs = {}) => h("div", {}, h("dt", { class: "caption" }, label), h("dd", attrs, value));
     const el = h("section", { class: "card card-white confirm confirm-inline", dir: l === "ar" ? "rtl" : "ltr", role: "status" },
@@ -211,9 +293,9 @@ window.Requests = (function () {
         fact(t("confirm.status", null, l), statusTag("new", l))),
       h("div", { class: "tracking" },
         h("div", { class: "tracking-row" },
-          h("div", {}, h("span", { class: "caption" }, t("confirm.code", null, l)),
-            h("strong", { class: "tracking-code", dir: "ltr" }, data.tracking_code)),
+          h("div", {}, h("span", { class: "caption" }, t("confirm.code", null, l)), codeEl),
           copyBtn),
+        copyNote,
         h("p", { class: "help" }, t("confirm.codeOnce", null, l), " ", t(saved ? "confirm.saved" : "confirm.notSaved", null, l))),
       h("div", { class: "next-step" }, h("span", { class: "caption" }, t("confirm.next", null, l)),
         h("p", {}, data.next_step[l] || data.next_step.ar)),
@@ -227,8 +309,19 @@ window.Requests = (function () {
   function itemCard(it) {
     const l = I18N.lang;
     const r = cache[it.ref];
-    const remove = h("button", { class: "btn btn-sm btn-text", type: "button", onclick: () => { forget(it.ref); render(false); } },
-      ic("trash-2", "icon-sm"), t("req.remove"));
+    // Removing only forgets the request on this device, but it can't be undone here: ask first, inline.
+    const remove = h("div", { class: "remove-row" });
+    const askRemove = () => {
+      const yes = h("button", { class: "btn btn-sm btn-danger-text", type: "button", onclick: () => { forget(it.ref); render(false); } }, t("req.removeYes"));
+      const no = h("button", { class: "btn btn-sm btn-text", type: "button", onclick: () => { showRemove(); remove.querySelector("button")?.focus(); } }, t("req.removeNo"));
+      remove.replaceChildren(h("p", { class: "help", role: "status" }, t("req.removeAsk")), h("span", { class: "row-actions" }, yes, no));
+      no.focus();
+    };
+    const showRemove = () => {
+      remove.replaceChildren(h("button", { class: "btn btn-sm btn-text", type: "button", onclick: askRemove }, ic("trash-2", "icon-sm"), t("req.remove")));
+      I18N.icons();
+    };
+    showRemove();
     if (!r || r.error) {
       const key = r?.error === "notFound" ? "req.notFound" : r?.error === "offline" ? "req.offline" : "req.loadFailed";
       return h("li", { class: "card card-white request-item" },
@@ -236,34 +329,152 @@ window.Requests = (function () {
         h("p", { class: "help" }, t(key)), remove);
     }
     const waiting = r.status === "new" || r.status === "in_progress";
-    return h("li", { class: `card card-white request-item${hasNew(it) ? " has-new" : ""}` },
+    const msgs = r.messages || [];
+    const lastMine = msgs.length && msgs[msgs.length - 1].author === "member" &&
+      (!r.replied_at || msgs[msgs.length - 1].created_at > r.replied_at);
+    const li = h("li", { class: `card card-white request-item${hasNew(it) ? " has-new" : ""}` });
+    const redraw = () => { li.replaceWith(itemCard(it)); I18N.icons(); };
+    li.append(...[  // DOM append doesn't skip null: filter below
       h("div", { class: "request-head" },
         h("div", {}, h("strong", { class: "case-number", dir: "ltr" }, r.reference),
           h("span", { class: "caption" }, `${t(`cat.${r.category}`)} · ${shortDate(r.created_at, l)}`)),
         h("span", { class: "tag-row" }, hasNew(it) ? h("span", { class: "tag tag-new" }, t("req.new")) : null, statusTag(r.status, l))),
       timeline(r, l),
-      r.reply ? h("div", { class: "team-reply" },
-        h("span", { class: "caption" }, t("req.teamReply"), r.replied_at ? ` · ${shortDate(r.replied_at, l)}` : ""),
-        h("p", { dir: "auto" }, r.reply)) : null,
-      waiting ? h("p", { class: "caption" }, t("req.due", { date: shortDate(r.due_at, l) })) : null,
-      remove);
+      ...thread(r, l),
+      r.reply && !lastMine ? rating(it, r, redraw) : null,
+      h("div", { class: "next-step" },
+        h("span", { class: "caption" }, t("confirm.next")),
+        h("p", {}, t(lastMine ? "req.next.followUp" : `req.next.${r.status}`)),
+        waiting ? h("p", { class: "caption" }, t("req.due", { date: shortDate(r.due_at, l) })) : null),
+      r.can_follow_up ? followUp(it, redraw) : null,
+      h("p", { class: "caption" }, t("req.updated", { date: shortDate(r.updated_at || r.created_at, l) })),
+      remove].filter(Boolean));
+    return li;
   }
+
+  /* The team's replies and the visitor's follow-ups, oldest first. The current reply is r.reply;
+     earlier replies and follow-ups come in r.messages. */
+  function thread(r, l) {
+    const items = (r.messages || []).map((m) => ({ ...m }));
+    if (r.reply) items.push({ author: "team", text: r.reply, created_at: r.replied_at || r.updated_at });
+    items.sort((a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0));
+    return items.map((m) => h("div", { class: m.author === "team" ? "team-reply" : "member-note" },
+      h("span", { class: "caption" }, t(m.author === "team" ? "req.teamReply" : "req.youWrote"),
+        m.created_at ? ` · ${shortDate(m.created_at, l)}` : ""),
+      h("p", { dir: "auto" }, m.text)));
+  }
+
+  // UI state that survives a redraw of one card (not stored).
+  const ui = {};
+  const note = (ref) => (ui[ref] ||= {});
+
+  function rating(it, r, redraw) {
+    const state = note(it.ref);
+    const button = (value, glyph) => h("button", {
+      class: "btn btn-sm btn-secondary rate-btn", type: "button", "aria-pressed": String(r.rating === value),
+      onclick: async () => {
+        if (state.busy) return;
+        state.busy = true; state.rateMsg = null;
+        let result;
+        try { result = await post("/api/track/rate", it, { rating: value }); }
+        catch (e) { result = { error: isOffline(e) ? "offline" : "failed" }; }
+        state.busy = false;
+        if (result.data) {
+          cache[it.ref] = result.data;
+          state.rateMsg = value === "helpful" ? "req.rate.thanks" : "req.rate.sorry";
+          if (value === "not_helpful" && result.data.can_follow_up) state.open = true;
+        } else state.rateMsg = result.error === "offline" ? "req.offline" : "req.actionFailed";
+        redraw();
+      } }, ic(glyph, "icon-sm"), t(`req.rate.${value}`));
+    return h("div", { class: "rate-row" },
+      h("span", { class: "caption", id: `rate-${it.ref}` }, t("req.rate.ask")),
+      h("div", { class: "row-actions", role: "group", "aria-labelledby": `rate-${it.ref}` },
+        button("helpful", "thumbs-up"), button("not_helpful", "thumbs-down")),
+      state.rateMsg ? h("p", { class: "help", role: "status" }, t(state.rateMsg)) : null);
+  }
+
+  function followUp(it, redraw) {
+    const state = note(it.ref);
+    if (!state.open) {
+      return h("div", {},
+        state.sent ? h("p", { class: "help", role: "status" }, t("req.followUp.sent")) : null,
+        h("button", { class: "btn btn-sm btn-text", type: "button",
+          onclick: () => { state.open = true; state.sent = false; redraw(); } },
+          ic("message-square-plus", "icon-sm"), t("req.followUp.add")));
+    }
+    const id = `fu-${it.ref}`;
+    const box = h("textarea", { class: "input", id, rows: "3", maxlength: "2000", dir: "auto",
+      "aria-describedby": `${id}-help` });
+    box.value = state.draft || "";
+    box.addEventListener("input", () => { state.draft = box.value; });
+    const error = h("p", { class: "form-error", role: "alert", hidden: !state.error }, state.error ? t(state.error) : "");
+    const send = h("button", { class: "btn btn-sm btn-primary", type: "submit" }, t("req.followUp.send"));
+    const form = h("form", { class: "follow-up", novalidate: true },
+      h("label", { class: "label", for: id }, t("req.followUp.label")),
+      box,
+      h("p", { class: "help", id: `${id}-help` }, t("req.followUp.help")),
+      error,
+      h("div", { class: "row-actions" }, send,
+        h("button", { class: "btn btn-sm btn-text", type: "button",
+          onclick: () => { state.open = false; state.error = null; redraw(); } }, t("req.followUp.cancel"))));
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = box.value.trim();
+      if (text.length < 2) { state.error = "req.followUp.short"; error.textContent = t(state.error); error.hidden = false; box.focus(); return; }
+      send.disabled = true; send.textContent = t("req.followUp.sending");
+      let result;
+      try { result = await post("/api/track/follow-up", it, { text }); }
+      catch (err) { result = { error: isOffline(err) ? "offline" : "failed" }; }
+      if (result.data) {
+        cache[it.ref] = result.data;
+        Object.assign(state, { open: false, draft: "", error: null, sent: true, rateMsg: null });
+        redraw();
+        return;
+      }
+      state.error = { waiting_for_reply: "req.followUp.waiting", too_many_follow_ups: "req.followUp.tooMany",
+        offline: "req.offline" }[result.error] || "req.actionFailed";
+      send.disabled = false; send.textContent = t("req.followUp.send");
+      error.textContent = t(state.error); error.hidden = false;
+    });
+    if (state.open && !state.error) setTimeout(() => box.focus(), 0);
+    return form;
+  }
+
+  /* Most useful first: a new reply, then requests still open, then answered ones; closed ones
+     are folded away so they don't crowd the list. Within a group, the newest first (stored order). */
+  const rank = (it) => { const r = cache[it.ref]; if (!r || r.error) return 2; if (hasNew(it)) return 0;
+    return { new: 1, in_progress: 1, replied: 2, closed: 3 }[r.status] ?? 2; };
 
   let rendering = 0;
   async function render(fetchFirst = true) {
     const body = document.getElementById("requests-body");
     const run = ++rendering;
+    const cached = load().length > 0 && load().every((it) => cache[it.ref]);
     if (fetchFirst) {
-      body.replaceChildren(stateCard("info", t("req.loading"), null));
+      // Show what we already know at once; only an empty cache gets a loading card.
+      if (cached) draw(body, true);
+      else body.replaceChildren(stateCard("info", t("req.loading"), null));
       await refresh();
       if (run !== rendering) return;
     }
-    const list = load();
+    draw(body, false);
+    markSeen();  // the "new reply" tags stay until the next visit
+  }
+
+  function draw(body, refreshing) {
+    const list = load().map((it, i) => ({ it, i })).sort((a, b) => rank(a.it) - rank(b.it) || a.i - b.i).map((x) => x.it);
+    const open = list.filter((it) => rank(it) < 3), closed = list.filter((it) => rank(it) === 3);
     const note = !storageOk ? h("p", { class: "help" }, t("req.storageOff"))
       : list.length === 0 ? emptyState("inbox", t("req.emptyTitle"), t("req.empty")) : null;
-    body.replaceChildren(...[note, list.length ? h("ul", { class: "request-list" }, ...list.map(itemCard)) : null].filter(Boolean));
+    body.replaceChildren(...[
+      note,
+      refreshing ? h("p", { class: "caption req-refreshing", role: "status" }, t("req.refreshing")) : null,
+      open.length ? h("ul", { class: "request-list" }, ...open.map(itemCard)) : null,
+      closed.length ? h("details", { class: "closed-group" },
+        h("summary", {}, t("req.closedGroup", { n: I18N.formatNumber(closed.length) })),
+        h("ul", { class: "request-list" }, ...closed.map(itemCard))) : null,
+    ].filter(Boolean));
     I18N.icons();
-    markSeen();  // the "new reply" tags stay until the next visit
   }
 
   /* ---------- Track your request ---------- */

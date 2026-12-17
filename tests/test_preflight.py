@@ -102,6 +102,6 @@ def test_report_lists_every_connector_without_secrets(client, monkeypatch, capsy
     monkeypatch.setattr(config, "CASE_WEBHOOK_SECRET", "very-secret-value")
     preflight.main([])
     out = capsys.readouterr().out
-    for key in ("ai_agent", "member_registry", "case_sync", "whatsapp_assistant", "database"):
+    for key in ("ai_agent", "member_registry", "case_sync", "email", "notifications", "database"):
         assert key in out
     assert "very-secret-value" not in out and "test-token" not in out

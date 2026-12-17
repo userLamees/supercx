@@ -115,7 +115,6 @@ to its path. The association's real member registry is not connected yet.
 | `CASE_EMAIL_TO` | *(none)* | Team inbox for `CASE_SYNC=email` (uses the email settings) |
 | `TEAM_ALERT_EMAIL` | `CASE_EMAIL_TO` | Where the daily overdue-requests alert goes |
 | `OVERDUE_DIGEST`, `OVERDUE_DIGEST_HOUR` | `true`, `8` | Daily overdue alert on/off, and the hour it is sent (Riyadh time, Sunday to Thursday) |
-| `ALERT_CASE_AGE_HOURS` | `48` | Alert when "new" requests wait longer than this |
 | `ALERT_COMPLAINTS_PER_WEEK` | `3` | Alert when this many complaints arrive in 7 days |
 | `REPLY_BUSINESS_DAYS` | `2` | Expected reply time shown to visitors; "reply needed" flag after this (Fri/Sat not counted). Demo assumption |
 | `AUTO_CLOSE_DAYS` | `7` | A replied request with no word from the visitor closes on its own after this many days (`0`: never) |

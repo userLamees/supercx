@@ -276,10 +276,8 @@ I18N.add({
     "cat.suggestion": "مقترح",
     "cat.service": "طلب خدمة",
     "alert.high_frequency_unanswered": "{count} من الأسئلة تكررت {threshold} مرات أو أكثر بلا إجابة معتمدة.",
-    "alert.stale_cases": "{count} من الطلبات الجديدة تنتظر المراجعة منذ أكثر من {threshold} ساعة.",
     "alert.complaints_spike": "وصلت {count} شكاوى خلال آخر 7 أيام. راجع ما إذا كانت عن موضوع واحد.",
     "alert.action.unanswered": "عرض الأسئلة",
-    "alert.action.cases": "عرض الطلبات",
     "alert.action.complaints": "عرض الشكاوى",
     "dash.faqTitle": "إدارة الأسئلة الشائعة",
     "dash.faqSub": "التعديلات تظهر فورًا في صفحة الأسئلة الشائعة للزوار، ويعتمد عليها {assistant} في إجاباته مباشرة.",
@@ -608,10 +606,8 @@ I18N.add({
     "cat.suggestion": "Suggestion",
     "cat.service": "Service request",
     "alert.high_frequency_unanswered": "{count} question(s) asked {threshold}+ times still have no approved answer.",
-    "alert.stale_cases": "{count} new request(s) have waited more than {threshold} hours for review.",
     "alert.complaints_spike": "{count} complaints arrived in the last 7 days. Check whether they share a topic.",
     "alert.action.unanswered": "View questions",
-    "alert.action.cases": "View requests",
     "alert.action.complaints": "View complaints",
     "dash.faqTitle": "Manage FAQ",
     "dash.faqSub": "Changes appear immediately on the public FAQ page, and {assistant} uses them in its answers right away.",
@@ -947,8 +943,7 @@ function showAuthError() {
 /* ---------- Smart alerts (idea 62) ---------- */
 const ALERT_ACTION = {
   high_frequency_unanswered: ["alert.action.unanswered", () => { $("sort").value = "count"; setHash("unanswered"); }],
-  stale_cases: ["alert.action.cases", () => { setHash("cases", { status: "new", category: "" }); }],
-  complaints_spike: ["alert.action.complaints", () => { setHash("cases", { category: "complaint", status: "" }); }],
+  complaints_spike: ["alert.action.complaints", () => { setHash("cases", { category: "complaint", tab: "all" }); }],
 };
 async function loadAlerts() {
   const box = $("alerts");
@@ -1112,7 +1107,6 @@ function currentTab() {
 document.querySelectorAll("#case-tabs [data-tab]").forEach((b) => b.addEventListener("click", () =>
   setHash("cases", { tab: b.dataset.tab === "needs" ? null : b.dataset.tab, status: null, category: $("filter-category").value })));
 
-const maskEmail = (v) => (v && v.includes("@") ? `${v.split("@")[0].slice(0, 1)}***@${v.split("@")[1]}` : v);
 function statusCell(c) {
   const tag = h("span", { class: `tag st-${c.status}` }, t(`status.${c.status}`));
   const rated = c.rating ? h("span", { class: `rated rated-${c.rating}`, title: t(c.rating === "helpful" ? "dash.ratedHelpful" : "dash.ratedNot") },
@@ -1151,7 +1145,7 @@ function drawCases() {
     h("td", { "data-label": t("dash.colType") }, h("span", { class: `tag cat-${c.category || "inquiry"}` }, t(`cat.${c.category || "inquiry"}`))),
     h("td", { "data-label": t("dash.colQuestion"), dir: "auto" }, c.question,
       c.summary && c.summary !== c.question ? h("span", { class: "case-summary", dir: "auto" }, c.summary) : null),
-    h("td", { "data-label": t("dash.colContact"), dir: "auto", class: "contact-cell" }, c.contact ? maskEmail(c.contact) : t("dash.noContact")),
+    h("td", { "data-label": t("dash.colContact"), dir: "auto", class: "contact-cell" }, c.contact || t("dash.noContact")),
     h("td", { "data-label": t("dash.colStatus") }, statusCell(c)),
     h("td", { class: "act" }, h("button", { class: `btn btn-sm ${tab === "needs" ? "btn-primary" : "btn-secondary"}`, type: "button", onclick: () => openCase(c.id) },
       ic(tab === "needs" ? "reply" : "message-square-text", "icon-sm"), t(tab === "needs" ? "dash.reply" : "dash.details"))))));

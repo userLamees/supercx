@@ -228,8 +228,10 @@ class TrackRequest(BaseModel):
 
 class TrackResponse(BaseModel):
     """What a visitor sees with the case number and tracking code: status, dates and the
-    team's reply. Never the request text, the contact details or the staff member's name."""
+    team's reply, and what the visitor sent (redacted). Never the contact details or the staff
+    member's name."""
     reference: str
+    question: str = ""               # what the visitor sent (phone numbers and emails already removed)
     category: str
     status: CaseStatus
     created_at: str
@@ -337,7 +339,7 @@ class AuditOut(BaseModel):
 
 
 class Alert(BaseModel):
-    kind: str          # high_frequency_unanswered | stale_cases | complaints_spike
+    kind: str          # high_frequency_unanswered | complaints_spike
     count: int
     threshold: int
 

@@ -69,6 +69,9 @@ window.Overview = (function () {
       "ov.noData": "لا بيانات",
       "ov.groupAssistant": "المساعد",
       "ov.groupTeam": "الفريق",
+      "ov.navLabel": "أقسام الصفحة",
+      "ov.groupActivity": "النشاط",
+      "ov.navDigest": "التنبيه اليومي",
       "ov.needsReply": "بحاجة لرد",
       "ov.needsReplyHow": "طلبات جديدة أو قيد المعالجة أو عادت بمتابعة، الآن.",
       "ov.awaiting": "بانتظار صاحب الطلب",
@@ -160,6 +163,9 @@ window.Overview = (function () {
       "ov.noData": "No data",
       "ov.groupAssistant": "Assistant",
       "ov.groupTeam": "Team",
+      "ov.navLabel": "Page sections",
+      "ov.groupActivity": "Activity",
+      "ov.navDigest": "Daily alert",
       "ov.needsReply": "Need a reply",
       "ov.needsReplyHow": "New, in progress, or back with a follow-up, right now.",
       "ov.awaiting": "Waiting for the requester",
@@ -347,32 +353,37 @@ window.Overview = (function () {
     const p = o.previous;
     const range = (a, b) => (a === b ? dayLabel(a, { day: "numeric", month: "long", year: "numeric" })
       : t("period.range", { from: dayLabel(a, { day: "numeric", month: "long" }), to: dayLabel(b, { day: "numeric", month: "long", year: "numeric" }) }));
-    $("overview-body").replaceChildren(
-      p ? h("p", { class: "compare-note caption" }, ic("git-compare", "icon-sm"), t("ov.compare", { range: range(p.date_from, p.date_to) })) : "",
-      h("h3", { class: "kpi-group" }, ic("bot", "icon-sm"), t("ov.groupAssistant")),
-      h("div", { class: "kpis kpis-3" },
-        kpi(t("ov.periodQuestions"), num(o.questions), t("ov.periodQuestionsHow", { n: num(o.questions_today) }),
-          { delta: p ? delta(o.questions, p.questions, { rate: false, better: "none" }) : null }),
-        kpi(t("ov.answered"), pct(o.answered), t("ov.answeredHow", { a: num(o.answered.numerator), b: num(o.answered.denominator) }),
-          { delta: p ? delta(o.answered, p.answered) : null }),
-        kpi(t("ov.escalated"), pct(o.escalated), t("ov.escalatedHow", { a: num(o.escalated.numerator), b: num(o.escalated.denominator) }),
-          { delta: p ? delta(o.escalated, p.escalated, { better: "down" }) : null })),
-      h("h3", { class: "kpi-group" }, ic("users", "icon-sm"), t("ov.groupTeam")),
-      h("div", { class: "kpis" },
-        kpi(t("ov.needsReply"), num(o.open_cases), t("ov.needsReplyHow"), { action: o.open_cases ? h("a", { class: "kpi-link", href: "#cases?tab=needs" }, t("dash.tab.needs")) : null }),
-        kpi(t("ov.overdue"), num(o.overdue_cases), t("ov.overdueHow"), { tone: o.overdue_cases ? "danger" : null, action: overdueAction }),
-        kpi(t("ov.awaiting"), num(o.awaiting_requester), t("ov.awaitingHow", { days: num(o.auto_close_days || 7) })),
-        kpi(t("ov.closed"), num(o.closed), closedHow(o),
-          { delta: p ? delta(o.closed, p.closed, { rate: false, better: "none" }) : null }),
-        kpi(t("ov.firstReply"), duration(o.first_reply_hours), t("ov.firstReplyHow"),
-          { delta: p ? delta(o.first_reply_hours, p.first_reply_hours, { rate: false, better: "down" }) : null })),
-      chart(o.daily),
-      h("div", { class: "ov-columns" },
-        listPanel(t("ov.topTitle"), t("ov.topHow"), top, t("ov.topEmpty"), [`#unanswered${qs}`, t("ov.allUnanswered")]),
-        listPanel(t("ov.recentTitle"), t("ov.recentHow"), recent, t("ov.recentEmpty"), [`#cases${qs}`, t("ov.allCases")])),
-      h("section", { class: "panel" },
-        h("div", { class: "panel-head" }, h("div", {}, h("h3", {}, t("ov.impactTitle")), h("p", { class: "panel-how" }, t("ov.impactSub")))),
-        h("div", { class: "impacts" },
+    // Sections with headings, and a row of links at the top so every section is easy to find.
+    const sections = [];
+    const section = (id, icon, title, sub, ...content) => {
+      sections.push([id, title]);
+      return h("section", { class: "ov-section", id, "aria-labelledby": `${id}-h` },
+        h("div", { class: "ov-section-head" },
+          h("h3", { class: "kpi-group", id: `${id}-h` }, ic(icon, "icon-sm"), title),
+          sub ? h("p", { class: "panel-how" }, sub) : null),
+        ...content);
+    };
+    const digest = digestPanel(d);
+    const body = [
+      section("ov-assistant", "bot", t("ov.groupAssistant"), null,
+        h("div", { class: "kpis kpis-3" },
+          kpi(t("ov.periodQuestions"), num(o.questions), t("ov.periodQuestionsHow", { n: num(o.questions_today) }),
+            { delta: p ? delta(o.questions, p.questions, { rate: false, better: "none" }) : null }),
+          kpi(t("ov.answered"), pct(o.answered), t("ov.answeredHow", { a: num(o.answered.numerator), b: num(o.answered.denominator) }),
+            { delta: p ? delta(o.answered, p.answered) : null }),
+          kpi(t("ov.escalated"), pct(o.escalated), t("ov.escalatedHow", { a: num(o.escalated.numerator), b: num(o.escalated.denominator) }),
+            { delta: p ? delta(o.escalated, p.escalated, { better: "down" }) : null }))),
+      section("ov-team", "users", t("ov.groupTeam"), null,
+        h("div", { class: "kpis" },
+          kpi(t("ov.needsReply"), num(o.open_cases), t("ov.needsReplyHow"), { action: o.open_cases ? h("a", { class: "kpi-link", href: "#cases?tab=needs" }, t("dash.tab.needs")) : null }),
+          kpi(t("ov.overdue"), num(o.overdue_cases), t("ov.overdueHow"), { tone: o.overdue_cases ? "danger" : null, action: overdueAction }),
+          kpi(t("ov.awaiting"), num(o.awaiting_requester), t("ov.awaitingHow", { days: num(o.auto_close_days || 7) })),
+          kpi(t("ov.closed"), num(o.closed), closedHow(o),
+            { delta: p ? delta(o.closed, p.closed, { rate: false, better: "none" }) : null }),
+          kpi(t("ov.firstReply"), duration(o.first_reply_hours), t("ov.firstReplyHow"),
+            { delta: p ? delta(o.first_reply_hours, p.first_reply_hours, { rate: false, better: "down" }) : null }))),
+      section("ov-impact", "target", t("ov.impactTitle"), t("ov.impactSub"),
+        h("div", { class: "panel" }, h("div", { class: "impacts" },
           impact(t("ov.verified"), o.verified_answers, "ov.verifiedHow", p && p.verified_answers),
           impact(t("ov.handoff"), o.handoff_success, "ov.handoffHow", p && p.handoff_success),
           impact(t("ov.register"), o.register_after_recommend, "ov.registerHow", p && p.register_after_recommend),
@@ -381,8 +392,20 @@ window.Overview = (function () {
               { a: num(o.rated_share.numerator), b: num(o.rated_share.denominator), p: pct(o.rated_share) })) : null }),
           impact(t("ov.fcr"), o.first_contact_resolution, "ov.fcrHow", p && p.first_contact_resolution),
           impact(t("ov.onTime"), o.on_time, "ov.onTimeHow", p && p.on_time),
-          impact(t("ov.reopened"), o.reopened, "ov.reopenedHow", p && p.reopened, { better: "down" }))),
-      digestPanel(d) || "");
+          impact(t("ov.reopened"), o.reopened, "ov.reopenedHow", p && p.reopened, { better: "down" })))),
+      section("ov-activity", "chart-column", t("ov.groupActivity"), null,
+        chart(o.daily),
+        h("div", { class: "ov-columns" },
+          listPanel(t("ov.topTitle"), t("ov.topHow"), top, t("ov.topEmpty"), [`#unanswered${qs}`, t("ov.allUnanswered")]),
+          listPanel(t("ov.recentTitle"), t("ov.recentHow"), recent, t("ov.recentEmpty"), [`#cases${qs}`, t("ov.allCases")]))),
+      digest ? section("ov-digest", "mail", t("ov.navDigest"), null, digest) : null,
+    ].filter(Boolean);
+    const nav = h("nav", { class: "ov-nav", "aria-label": t("ov.navLabel") },
+      ...sections.map(([id, title]) => h("button", { class: "chip", type: "button",
+        onclick: () => document.getElementById(id).scrollIntoView({ behavior: "smooth", block: "start" }) }, title)));
+    $("overview-body").replaceChildren(
+      p ? h("p", { class: "compare-note caption" }, ic("git-compare", "icon-sm"), t("ov.compare", { range: range(p.date_from, p.date_to) })) : "",
+      nav, ...body);
     I18N.icons();
   }
 

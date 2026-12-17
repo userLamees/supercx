@@ -15,7 +15,7 @@ from sqlmodel import Session, func, select
 from app import audit, cases, config, digest, followups, lifecycle, mailer, notify, otp, overview, speech, staff as staff_accounts
 from app.agent import run_agent
 from app.cases import case_reference
-from app.config import (ALERT_CASE_AGE_HOURS, ALERT_COMPLAINTS_PER_WEEK, HIGH_FREQUENCY_THRESHOLD,
+from app.config import (ALERT_COMPLAINTS_PER_WEEK, HIGH_FREQUENCY_THRESHOLD,
                         REPLY_BUSINESS_DAYS, SUPPORT_TOKEN)
 from app.db import (CaseMessage, StaffSession, StaffUser, ChatEvent, FaqItem as FaqItemRow, SupportCase, UnansweredQuestion, engine, get_session,
                     init_db)
@@ -378,6 +378,7 @@ def case_out(case: SupportCase, msgs: Optional[list[CaseMessage]] = None) -> Sup
 def track_out(case: SupportCase, session: Session) -> TrackResponse:
     msgs = followups.messages(session, case.id)
     return TrackResponse(reference=case_reference(case.id), category=case.category or "inquiry",
+                         question=case.question,  # stored with phone numbers and emails removed
                          status=case.status, created_at=_iso(case.created_at),
                          updated_at=_iso(case.updated_at), replied_at=_iso(case.replied_at),
                          reply=case.reply, due_at=_iso(cases.due_at(followups.due_from(case))),
@@ -831,20 +832,18 @@ def digest_send_now(who: staff_accounts.Staff = Depends(require_admin), actor: s
 
 
 # ---------- Smart alerts (idea 62) ----------
+# Late requests are not an alert: the overview's "overdue" indicator and the
+# "needs a reply" tab already show them, by the same expected reply time.
 @app.get("/api/alerts", response_model=list[Alert], dependencies=[Depends(require_support_token)])
 def alerts(session: Session = Depends(get_session)) -> list[Alert]:
     now = _now()
     frequent = session.exec(select(func.count()).select_from(UnansweredQuestion).where(
         UnansweredQuestion.resolved == False,  # noqa: E712
         UnansweredQuestion.count >= HIGH_FREQUENCY_THRESHOLD)).one()
-    stale = session.exec(select(func.count()).select_from(SupportCase).where(
-        SupportCase.status == CaseStatus.new,
-        SupportCase.created_at < now - timedelta(hours=ALERT_CASE_AGE_HOURS))).one()
     complaints = session.exec(select(func.count()).select_from(SupportCase).where(
         SupportCase.category == CaseCategory.complaint.value,
         SupportCase.created_at > now - timedelta(days=7))).one()
     found = [Alert(kind="high_frequency_unanswered", count=frequent, threshold=HIGH_FREQUENCY_THRESHOLD),
-             Alert(kind="stale_cases", count=stale, threshold=ALERT_CASE_AGE_HOURS),
              Alert(kind="complaints_spike", count=complaints, threshold=ALERT_COMPLAINTS_PER_WEEK)]
     return [a for a in found if a.count >= (a.threshold if a.kind == "complaints_spike" else 1)]
 

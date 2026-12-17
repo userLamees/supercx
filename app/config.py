@@ -34,7 +34,6 @@ SUPPORT_TOKEN = os.getenv("SUPPORT_TOKEN", "")
 HIGH_FREQUENCY_THRESHOLD = int(os.getenv("HIGH_FREQUENCY_THRESHOLD", "10"))
 
 # Staff dashboard alerts.
-ALERT_CASE_AGE_HOURS = int(os.getenv("ALERT_CASE_AGE_HOURS", "48"))          # "new" requests waiting longer than this
 ALERT_COMPLAINTS_PER_WEEK = int(os.getenv("ALERT_COMPLAINTS_PER_WEEK", "3"))  # complaints in 7 days that trigger an alert
 
 # Expected reply time shown to visitors ("within two business days"). A demo assumption until

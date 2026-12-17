@@ -85,11 +85,14 @@ def test_satisfaction_on_the_overview(client):
 
 
 # ---------- Follow-ups ----------
-def test_follow_up_needs_a_reply_first(client):
+def test_visitor_can_add_to_a_request_before_the_reply(client):
     case = make_case(client)
-    assert client.post("/api/track", json=auth(case)).json()["can_follow_up"] is False
-    r = follow_up(client, case)
-    assert r.status_code == 409 and r.json()["detail"]["code"] == "no_reply"
+    before = client.post("/api/track", json=auth(case)).json()
+    assert before["can_follow_up"] is True
+    r = follow_up(client, case, "نسيت أذكر: العضوية للأفراد.")
+    assert r.status_code == 200 and r.json()["status"] == "new"
+    assert r.json()["due_at"] == before["due_at"]  # adding detail keeps the expected reply time
+    assert [m["author"] for m in r.json()["messages"]] == ["member"]
 
 
 def test_follow_up_reopens_the_case_and_reaches_staff(client):
@@ -100,7 +103,7 @@ def test_follow_up_reopens_the_case_and_reaches_staff(client):
     r = follow_up(client, case, "وإن كان جوالي 0551234567؟")
     assert r.status_code == 200
     body = r.json()
-    assert body["status"] == "new" and body["can_follow_up"] is False
+    assert body["status"] == "new" and body["can_follow_up"] is True  # more detail can still be added
     assert [m["author"] for m in body["messages"]] == ["member"]
     assert "0551234567" not in body["messages"][0]["text"]  # redacted like the first question
     data = staff_case(client, case["id"])
@@ -109,12 +112,13 @@ def test_follow_up_reopens_the_case_and_reaches_staff(client):
     assert next(c for c in listed if c["id"] == case["id"])["follow_up_pending"] is True
 
 
-def test_one_follow_up_at_a_time(client):
+def test_adding_again_while_waiting_keeps_the_reply_time(client):
     case = make_case(client)
     reply(client, case["id"])
-    assert follow_up(client, case).status_code == 200
-    again = follow_up(client, case)
-    assert again.status_code == 409 and again.json()["detail"]["code"] == "waiting_for_reply"
+    first = follow_up(client, case).json()
+    again = follow_up(client, case, "وأيضًا: هل يوجد خصم للطلاب؟")
+    assert again.status_code == 200 and again.json()["due_at"] == first["due_at"]
+    assert [m["author"] for m in again.json()["messages"]] == ["member", "member"]
 
 
 def test_answering_a_follow_up_keeps_the_earlier_reply(client):

@@ -5,6 +5,9 @@ I18N.add({
   ar: {
     "page.title": "SuperCX | الأسئلة الشائعة",
     "faq.newChat": "محادثة جديدة",
+    "nav.chat": "المحادثة",
+    "nav.faq": "الأسئلة الشائعة",
+    "nav.main": "التنقل الرئيسي",
     "faq.myRequests": "طلباتي",
     "faq.title": "الأسئلة الشائعة",
     "faq.sub": "إجابات موثوقة من مصادر الجمعية في مكان واحد",
@@ -25,6 +28,9 @@ I18N.add({
   en: {
     "page.title": "SuperCX | FAQ",
     "faq.newChat": "New chat",
+    "nav.chat": "Chat",
+    "nav.faq": "FAQ",
+    "nav.main": "Main navigation",
     "faq.myRequests": "My requests",
     "faq.title": "Frequently asked questions",
     "faq.sub": "Reliable answers from the association's sources, in one place",

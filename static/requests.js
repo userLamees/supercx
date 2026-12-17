@@ -28,9 +28,7 @@ window.Requests = (function () {
       "confirm.copied": "تم النسخ",
       "confirm.codeOnce": "يظهر هذا الرمز مرة واحدة فقط. احتفظ به مع رقم الحالة لمتابعة طلبك من أي جهاز.",
       "confirm.byEmail": "سيصلك بريد عند الرد، فيه زر يفتح طلبك مباشرة من أي جهاز. لا تحتاج لحفظ أي شيء.",
-      "confirm.backup": "رمز المتابعة (احتياطي)",
-      "confirm.backupHelp": "لا تحتاجه عادةً. يفيدك فقط إن لم يصلك البريد وأردت فتح طلبك من جهاز آخر.",
-      "confirm.saved": "حفظنا رقم الحالة ورمز المتابعة في «طلباتي» على هذا الجهاز.",
+      "confirm.saved": "تجد طلبك وردّ الفريق عليه في «طلباتي» على هذا الجهاز.",
       "confirm.notSaved": "تعذّر حفظ الطلب على هذا الجهاز، فاحتفظ بالرقم والرمز الآن.",
       "confirm.next": "الخطوة التالية",
       "confirm.myRequests": "طلباتي",
@@ -39,7 +37,7 @@ window.Requests = (function () {
       "req.sub": "طلباتك المرسلة من هذا الجهاز وردود الفريق عليها.",
       "req.loading": "جارٍ تحميل طلباتك…",
       "req.emptyTitle": "لا توجد طلبات بعد",
-      "req.empty": "تظهر هنا طلباتك المرسلة من هذا الجهاز وردود الفريق عليها. ولمتابعة طلب من جهاز آخر، استخدم «تابع طلبك» أدناه.",
+      "req.empty": "تظهر هنا طلباتك المرسلة من هذا الجهاز وردود الفريق عليها. وإن تركت بريدك يصلك مع الرد زر يفتح طلبك من أي جهاز.",
       "req.storageOff": "المتصفح لا يسمح بالحفظ على هذا الجهاز، لذلك لن تظهر طلباتك هنا. استخدم «تابع طلبك» برقم الحالة ورمز المتابعة.",
       "req.new": "رد جديد",
       "req.teamReply": "رد الفريق",
@@ -72,6 +70,8 @@ window.Requests = (function () {
       "req.closedBy.staff": "أغلقه الفريق · {date}",
       "req.closedBy.legacy": "مغلق · {date}",
       "req.followUp.reopen": "عندي متابعة",
+      "req.followUp.more": "أضف تفاصيل لطلبك",
+      "req.yourRequest": "طلبك",
       "req.show": "عرض التفاصيل",
       "req.rate.closing": "شكرًا لك! أغلقنا الطلب، وتجده في «طلبات مغلقة» إن احتجته.",
       "req.next.new": "وصل طلبك إلى الفريق وسيُراجَع قريبًا.",
@@ -124,9 +124,7 @@ window.Requests = (function () {
       "confirm.copied": "Copied",
       "confirm.codeOnce": "This code is shown only once. Keep it with your case number to track your request from any device.",
       "confirm.byEmail": "You'll get an email when the team replies, with a button that opens your request on any device. There's nothing to save.",
-      "confirm.backup": "Tracking code (backup)",
-      "confirm.backupHelp": "You won't usually need it. It only helps if the email doesn't reach you and you want to open your request on another device.",
-      "confirm.saved": "We saved the case number and tracking code in My requests on this device.",
+      "confirm.saved": "You'll find your request and the team's reply in My requests on this device.",
       "confirm.notSaved": "We couldn't save this request on this device, so please keep the number and code now.",
       "confirm.next": "Next step",
       "confirm.myRequests": "My requests",
@@ -135,7 +133,7 @@ window.Requests = (function () {
       "req.sub": "Requests sent from this device and the team's replies.",
       "req.loading": "Loading your requests…",
       "req.emptyTitle": "No requests yet",
-      "req.empty": "Requests you send from this device and the team's replies appear here. To follow a request from another device, use Track your request below.",
+      "req.empty": "Requests you send from this device and the team's replies appear here. If you left your email, the reply comes with a button that opens your request on any device.",
       "req.storageOff": "This browser doesn't allow saving on this device, so your requests won't be listed here. Use Track your request with the case number and tracking code.",
       "req.new": "New reply",
       "req.teamReply": "Team reply",
@@ -168,6 +166,8 @@ window.Requests = (function () {
       "req.closedBy.staff": "Closed by the team · {date}",
       "req.closedBy.legacy": "Closed · {date}",
       "req.followUp.reopen": "I have a follow-up",
+      "req.followUp.more": "Add details to your request",
+      "req.yourRequest": "Your request",
       "req.show": "Show details",
       "req.rate.closing": "Thank you! We closed the request; you'll find it under “Closed requests” if you need it.",
       "req.next.new": "Your request reached the team and will be reviewed soon.",
@@ -310,15 +310,12 @@ window.Requests = (function () {
         fact(t("confirm.caseNo", null, l), data.reference, { class: "case-number", dir: "ltr" }),
         fact(t("confirm.type", null, l), t(`cat.${data.category}`, null, l)),
         fact(t("confirm.status", null, l), statusTag("new", l))),
-      // With an email, the reply email opens the request directly: the code is only a backup.
-      byEmail
-        ? h("div", { class: "tracking tracking-backup" },
-          h("p", { class: "by-email" }, ic("mail", "icon-sm"), h("span", {}, t("confirm.byEmail", null, l))),
-          h("details", {},
-            h("summary", {}, t("confirm.backup", null, l)),
-            h("div", { class: "tracking-row" }, codeEl, copyBtn),
-            copyNote,
-            h("p", { class: "help" }, t("confirm.backupHelp", null, l))))
+      // No code to keep: the request is saved in My requests on this device, and with an email
+      // the reply email opens it on any device. The code shows only if this device can't save.
+      saved
+        ? h("div", { class: "tracking tracking-saved" },
+          h("p", { class: "by-email" }, ic(byEmail ? "mail" : "inbox", "icon-sm"),
+            h("span", {}, t(byEmail ? "confirm.byEmail" : "confirm.saved", null, l))))
         : h("div", { class: "tracking" },
           h("div", { class: "tracking-row" },
             h("div", {}, h("span", { class: "caption" }, t("confirm.code", null, l)), codeEl),
@@ -384,8 +381,7 @@ window.Requests = (function () {
       ...[...thread(r, l),
         r.reply && !lastMine && !closed ? rating(it, r, redraw) : null,
         state.rateMsg && closed ? h("p", { class: "help", role: "status" }, t(state.rateMsg)) : null,
-        lastMine ? h("p", { class: "help" }, t("req.next.followUp")) : null,
-        r.can_follow_up ? followUp(it, redraw, closed) : null,
+        r.can_follow_up ? followUp(it, redraw, closed ? "reopen" : r.reply ? "add" : "more") : null,
         remove].filter(Boolean));
     li.append(summary, body);
     return li;
@@ -393,6 +389,8 @@ window.Requests = (function () {
 
   function threadItems(r) {
     const items = (r.messages || []).map((m) => ({ ...m }));
+    // What the visitor sent first (phone numbers and emails already removed by the server).
+    if (r.question) items.push({ author: "member", first: true, text: r.question, created_at: r.created_at });
     if (r.reply) items.push({ author: "team", text: r.reply, created_at: r.replied_at || r.updated_at });
     return items.sort((a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0));
   }
@@ -401,7 +399,7 @@ window.Requests = (function () {
      earlier replies and follow-ups come in r.messages. */
   function thread(r, l) {
     return threadItems(r).map((m) => h("div", { class: m.author === "team" ? "team-reply" : "member-note" },
-      h("span", { class: "caption" }, t(m.author === "team" ? "req.teamReply" : "req.youWrote"),
+      h("span", { class: "caption" }, t(m.author === "team" ? "req.teamReply" : m.first ? "req.yourRequest" : "req.youWrote"),
         m.created_at ? ` · ${shortDate(m.created_at, l)}` : ""),
       h("p", { dir: "auto" }, m.text)));
   }
@@ -438,14 +436,14 @@ window.Requests = (function () {
       state.rateMsg ? h("p", { class: "help", role: "status" }, t(state.rateMsg)) : null);
   }
 
-  function followUp(it, redraw, closed = false) {
+  function followUp(it, redraw, mode = "add") {
     const state = note(it.ref);
     if (!state.open) {
       return h("div", {},
         state.sent ? h("p", { class: "help", role: "status" }, t("req.followUp.sent")) : null,
         h("button", { class: "btn btn-sm btn-text", type: "button",
           onclick: () => { state.open = true; state.sent = false; redraw(); } },
-          ic("message-square-plus", "icon-sm"), t(closed ? "req.followUp.reopen" : "req.followUp.add")));
+          ic("message-square-plus", "icon-sm"), t(`req.followUp.${mode}`)));
     }
     const id = `fu-${it.ref}`;
     const box = h("textarea", { class: "input", id, rows: "3", maxlength: "2000", dir: "auto",
@@ -509,6 +507,7 @@ window.Requests = (function () {
   function draw(body, refreshing) {
     const list = load().map((it, i) => ({ it, i })).sort((a, b) => rank(a.it) - rank(b.it) || a.i - b.i).map((x) => x.it);
     const open = list.filter((it) => rank(it) < 3), closed = list.filter((it) => rank(it) === 3);
+    document.getElementById("track-form").hidden = storageOk;  // only needed when nothing is kept here
     const note = !storageOk ? h("p", { class: "help" }, t("req.storageOff"))
       : list.length === 0 ? emptyState("inbox", t("req.emptyTitle"), t("req.empty")) : null;
     body.replaceChildren(...[

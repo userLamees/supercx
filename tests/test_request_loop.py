@@ -77,15 +77,18 @@ def test_track_limits_failed_attempts(client):
 
 def test_track_response_has_no_personal_data(client):
     data = make_case(client, anonymous=False, contact="visitor@example.com",
-                     question="طلب اختبار نصه خاص", summary="ملخص خاص", category="complaint")
+                     question="طلب اختبار، جوالي 0551234567", summary="ملخص خاص", category="complaint")
     client.post(f"/api/support-cases/{data['id']}/reply", json={"reply": "تمت معالجة شكواك."}, headers=STAFF)
     body = track(client, data["reference"], data["tracking_code"]).json()
     text = str(body)
-    for private in ("visitor@example.com", "طلب اختبار نصه خاص", "ملخص خاص", "سارة"):
+    # The visitor sees what they sent, with phone numbers and emails already removed;
+    # never the contact details, the staff summary or the staff member's name.
+    assert body["question"].startswith("طلب اختبار")
+    for private in ("visitor@example.com", "0551234567", "ملخص خاص", "سارة"):
         assert private not in text
     assert set(body) == {"reference", "category", "status", "created_at", "updated_at",
                          "replied_at", "reply", "due_at", "rating", "closed_at", "closed_reason",
-                         "messages", "can_follow_up"}
+                         "messages", "can_follow_up", "question"}
 
 
 # ---------- Staff reply ----------

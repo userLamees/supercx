@@ -2,21 +2,23 @@
 
 - The message goes to the email address the visitor gave with consent. Any other contact
   (an older case with a phone number) is skipped and shown to staff as "unsupported".
-- The message carries the case number and a link to "My requests" only. The reply itself stays
-  behind the tracking code, and the tracking code is never sent (only its hash is stored).
+- The message carries the case number and a button only (reply_email.py), never the reply itself
+  or the tracking code. The button's link holds a one-off key made when the email is sent: it
+  opens the request directly, without the tracking code, for reply_email.LINK_DAYS. Only the key's
+  salted hash is stored; the body kept for staff has the link without the key.
 - With a provider configured the message is sent for real. Without one, it is kept in a demo
   outbox (status "simulated") that staff can read, so the whole flow works with demo data.
 - Every attempt is a Notification row: staff see whether it was sent, simulated, skipped or failed,
   and can send it again. A failed send never undoes the reply.
 """
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 from urllib.parse import quote
 
 from sqlmodel import Session, select
 
-from . import config, mailer, otp
+from . import cases, config, mailer, otp, reply_email
 from .cases import case_reference
 from .db import Notification, SupportCase, engine
 from .verify import normalize_email
@@ -24,22 +26,6 @@ from .verify import normalize_email
 log = logging.getLogger(__name__)
 
 MAX_ATTEMPTS = 5
-
-_TEXT = {
-    "ar": {
-        "subject": "رد فريق جمعية تجربة العميل على طلبك {ref}",
-        "body": ("مرحبًا،\n\nرد فريق جمعية تجربة العميل على طلبك رقم {ref}.\n"
-                 "لقراءة الرد افتح الرابط وأدخل رمز المتابعة الذي ظهر لك عند الإرسال:\n{link}\n\n"
-                 "لا تشارك رمز المتابعة مع أحد. هذه رسالة آلية من SuperCX."),
-    },
-    "en": {
-        "subject": "The Customer Experience Association replied to your request {ref}",
-        "body": ("Hello,\n\nThe Customer Experience Association team replied to your request {ref}.\n"
-                 "To read the reply, open the link and enter the tracking code you were given when you sent it:\n{link}\n\n"
-                 "Don't share your tracking code with anyone. This is an automated message from SuperCX."),
-    },
-}
-
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
@@ -68,9 +54,26 @@ def status_link(base_url: str, ref: str) -> str:
     return f"{base}/?track={quote(ref)}#requests"
 
 
+def keyed_link(link: str, key: str) -> str:
+    """The link with its key after the #, so the key never reaches server logs."""
+    return f"{link}?key={quote(key)}"
+
+
+def opens_case(session: Session, case: SupportCase, key: str) -> bool:
+    """True when `key` belongs to a reply email for this case sent in the last LINK_DAYS."""
+    since = _now() - timedelta(days=reply_email.LINK_DAYS)
+    for note in session.exec(select(Notification).where(Notification.case_id == case.id,
+                                                        Notification.link_hash != "")):
+        sent = note.sent_at or note.created_at
+        sent = sent if sent.tzinfo else sent.replace(tzinfo=timezone.utc)
+        if sent >= since and cases.check_code(key, note.link_hash):
+            return True
+    return False
+
+
 # ---------- senders (tests replace these) ----------
-def send_email(to: str, subject: str, body: str) -> None:
-    mailer.send(to, subject, body)
+def send_email(to: str, subject: str, body: str, html: Optional[str] = None) -> None:
+    mailer.send(to, subject, body, html)
 
 
 SENDERS = {"email": send_email}
@@ -82,14 +85,12 @@ def queue_reply(session: Session, case: SupportCase, base_url: str, update: bool
     if not config.NOTIFY_ON_REPLY:
         return None
     channel, to = route(case.contact)
-    lang = case.language if case.language in _TEXT else "ar"
     ref = case_reference(case.id)
     link = status_link(base_url, ref)
-    text = _TEXT[lang]
     note = Notification(case_id=case.id, kind="case.reply_update" if update else "case.reply",
                         channel=channel, recipient=mask(channel, to),
-                        subject=text["subject"].format(ref=ref) if channel == "email" else "",
-                        body=text["body"].format(ref=ref, link=link),
+                        subject=reply_email.subject(case.language, ref) if channel == "email" else "",
+                        body=reply_email.plain_text(case.language, ref, link),
                         link=link,
                         demo=channel != "none" and not provider_ready(channel))
     if channel == "none":
@@ -115,7 +116,12 @@ def deliver(notification_id: str) -> None:
             note.sent_at = _now()
         else:
             try:
-                SENDERS["email"](to, note.subject, note.body)
+                key = cases.new_link_key()
+                link = keyed_link(note.link, key)
+                ref = case_reference(case.id)
+                note.link_hash = cases.hash_code(key)
+                SENDERS["email"](to, note.subject, reply_email.plain_text(case.language, ref, link),
+                                 reply_email.html(case.language, ref, link))
                 note.status, note.demo, note.error, note.sent_at = "sent", False, None, _now()
             except Exception as exc:  # noqa: BLE001 (any provider error is recorded, never raised)
                 log.warning("notification %s failed: %s", note.id, type(exc).__name__)

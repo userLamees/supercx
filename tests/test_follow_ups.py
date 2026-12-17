@@ -144,11 +144,15 @@ def test_answering_a_follow_up_notifies_as_a_new_reply(client):
     assert kinds == ["case.reply", "case.reply"]
 
 
-def test_editing_a_reply_without_follow_up_is_a_correction(client):
+def test_a_second_reply_is_a_new_message(client):
+    """Staff never overwrite what the visitor already read: each reply is added to the conversation."""
     case = make_case(client)
-    reply(client, case["id"])
-    data = reply(client, case["id"], "نعم، يمكن ذلك عبر صفحة العضويات (مع التصحيح).")
-    assert data["messages"] == []
+    first = reply(client, case["id"])["reply"]
+    data = reply(client, case["id"], "وللتوضيح: يمكن ذلك عبر صفحة العضويات.")
+    assert data["reply"] == "وللتوضيح: يمكن ذلك عبر صفحة العضويات."
+    assert [(m["author"], m["text"]) for m in data["messages"]] == [("team", first)]
+    tracked = client.post("/api/track", json=auth(case)).json()
+    assert [m["text"] for m in tracked["messages"]] == [first]
 
 
 def test_follow_up_limit(client, monkeypatch):

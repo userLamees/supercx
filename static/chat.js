@@ -806,7 +806,7 @@ function consentCard(question, reply, notice) {
       const data = await res.json(); // success is shown only after the server confirms
       // The conversation stays open: the confirmation replaces the form in place.
       const saved = Requests.remember(data.reference, data.tracking_code);
-      const card = Requests.confirmCard(data, ui, saved);
+      const card = Requests.confirmCard(data, ui, saved, Boolean(contact));
       wrap.replaceWith(card);
       I18N.icons();
       card.scrollIntoView({ block: "nearest", behavior: scrollBehavior() });
@@ -1303,7 +1303,7 @@ contactForm.addEventListener("submit", async (e) => {
     // Back to the conversation, with the confirmation as its latest message.
     const saved = Requests.remember(data.reference, data.tracking_code);
     hideStart();
-    add(Requests.confirmCard(data, I18N.lang, saved));
+    add(Requests.confirmCard(data, I18N.lang, saved, Boolean(contact)));
     Requests.updateDot();
     location.hash = "#chat";
   } catch (err) {
@@ -1350,7 +1350,7 @@ function renderStatus() {
 /* ---------- Views (hash routing) ---------- */
 const views = { chat: "view-chat", verify: "view-verify", status: "view-status", contact: "view-contact", requests: "view-requests" };
 function route() {
-  let name = location.hash.slice(1) || "chat";
+  let name = location.hash.slice(1).split("?")[0] || "chat";
   if (!views[name]) name = "chat";
   if (name === "status" && !lastStatus) { location.replace("#verify"); return; }
   for (const [key, id] of Object.entries(views)) document.getElementById(id).hidden = key !== name;

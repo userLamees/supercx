@@ -295,17 +295,24 @@ exports, and kept in the URL hash (`#cases?period=7d`) so it survives a reload.
 1. After sending (chat request card or `/#contact`), a confirmation card appears **inside the chat**:
    case number, type, status, the next step for that type (with and without contact details,
    `app/cases.py: NEXT_STEP`), and a **tracking code shown once** (stored only as a salted hash).
+   When the visitor left an email, the card says the reply email will open the request directly,
+   and the code is folded away as a backup.
 2. "طلباتي" (inbox icon, `/#requests`) keeps only case numbers and tracking codes in the
    browser's `localStorage`, polls their status, shows a timeline and the team's reply, and puts a
    dot on the icon when a new reply arrives. "تابع طلبك" adds a request from any device.
 3. Staff open a case's details (side panel), see the full text, contact, summary and history,
-   and send a reply; the status becomes "تم الرد". New cases past `REPLY_BUSINESS_DAYS` are
+   and send a reply; the status becomes "تم الرد". Each reply is a new message in the conversation
+   (the earlier one is kept, never overwritten) and the reply box is empty again. New cases past `REPLY_BUSINESS_DAYS` are
    flagged "رد جديد مطلوب".
-4. **Notification** (`app/notify.py`): if the visitor left contact details, they are told a reply
-   is ready, by email (Brevo API or SMTP), in the case's language. The message holds the
-   case number and a link `/?track=CX-…#requests` that opens "تابع طلبك" with the number filled
-   in; the visitor still enters the tracking code. The reply text and the tracking code are never
-   in the message. Sending runs after the response, so a provider failure never undoes the reply.
+4. **Notification** (`app/notify.py`, design in `app/reply_email.py`): if the visitor left an
+   email, they get a branded email (Arabic or English, HTML with a plain-text twin) saying a new
+   reply is waiting, with one button **"اقرأ الرد"**. The button's link
+   `/?track=CX-…#requests?key=…` opens the request directly, with no tracking code, and adds it to
+   "طلباتي" on that device. The key is made when the email is sent, is different for every email,
+   works for 30 days (`reply_email.LINK_DAYS`), opens only its own request and is stored only as a
+   salted hash (`notifications.link_hash`, migration `0006`); it sits after the `#`, so it never
+   reaches server logs. The reply text, the request text and the tracking code are never in the
+   email. Sending runs after the response, so a provider failure never undoes the reply.
    - Without a provider, the message goes to a **demo outbox**: status "تجريبي: لم يُرسل فعليًا",
      and staff can read the exact text in the case panel. Setting the email (Brevo or SMTP) secrets
      switches to real sending with no code change.

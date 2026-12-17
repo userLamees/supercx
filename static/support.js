@@ -185,9 +185,10 @@ I18N.add({
     "detail.replyBy": "{actor} · {when}",
     "detail.replyLabel": "الرد على المستخدم",
     "detail.replyPh": "اكتب ردًا واضحًا ومهذبًا…",
-    "detail.replyHelp": "يظهر الرد للمستخدم في «طلباتي» وعند متابعة طلبه برقم الحالة. لا يظهر له اسمك.",
+    "detail.replyHelp": "يُضاف الرد إلى المحادثة ويصل للمستخدم بريد بأن لديه ردًا جديدًا. لا يظهر له اسمك.",
     "detail.send": "إرسال الرد",
     "detail.update": "تحديث الرد",
+    "detail.sendAnother": "إرسال رد آخر",
     "detail.answerFollowUp": "الرد على المتابعة",
     "detail.conversation": "المحادثة على الطلب",
     "detail.member": "صاحب الطلب",
@@ -498,9 +499,10 @@ I18N.add({
     "detail.replyBy": "{actor} · {when}",
     "detail.replyLabel": "Reply to the user",
     "detail.replyPh": "Write a clear, polite reply…",
-    "detail.replyHelp": "The user sees the reply in My requests and when tracking the case number. Your name isn't shown to them.",
+    "detail.replyHelp": "The reply is added to the conversation and the user gets an email that a new reply is waiting. Your name isn't shown to them.",
     "detail.send": "Send reply",
     "detail.update": "Update reply",
+    "detail.sendAnother": "Send another reply",
     "detail.answerFollowUp": "Answer the follow-up",
     "detail.conversation": "Conversation on this request",
     "detail.member": "Requester",
@@ -1090,7 +1092,8 @@ $("cases-search").addEventListener("input", searchCases);
 /* ---------- Case details + reply to the user ---------- */
 let casesById = {};
 let openCaseId = null;
-const replyLabel = (c) => (c.follow_up_pending ? "detail.answerFollowUp" : c.reply ? "detail.update" : "detail.send");
+// Every reply is a new message in the conversation: the box is always empty and nothing is overwritten.
+const replyLabel = (c) => (c.follow_up_pending ? "detail.answerFollowUp" : c.reply ? "detail.sendAnother" : "detail.send");
 
 /* The reply and the requester's follow-ups, oldest first (earlier replies come in c.messages). */
 function conversationBlock(c) {
@@ -1122,8 +1125,7 @@ async function openCase(id) {
   openCaseId = id;
   $("cd-ref").textContent = c.reference;
   $("cd-error").hidden = true;
-  // A follow-up waits for a new reply; otherwise the form edits the current one.
-  $("cd-text").value = c.follow_up_pending ? "" : c.reply || "";
+  $("cd-text").value = "";
   $("cd-send").textContent = t(replyLabel(c));
   renderCase(c, null);
   if (!$("case-detail").open) $("case-detail").showModal();

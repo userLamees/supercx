@@ -27,6 +27,9 @@ window.Requests = (function () {
       "confirm.copy": "نسخ رقم الحالة ورمز المتابعة",
       "confirm.copied": "تم النسخ",
       "confirm.codeOnce": "يظهر هذا الرمز مرة واحدة فقط. احتفظ به مع رقم الحالة لمتابعة طلبك من أي جهاز.",
+      "confirm.byEmail": "سيصلك بريد عند الرد، فيه زر يفتح طلبك مباشرة من أي جهاز. لا تحتاج لحفظ أي شيء.",
+      "confirm.backup": "رمز المتابعة (احتياطي)",
+      "confirm.backupHelp": "لا تحتاجه عادةً. يفيدك فقط إن لم يصلك البريد وأردت فتح طلبك من جهاز آخر.",
       "confirm.saved": "حفظنا رقم الحالة ورمز المتابعة في «طلباتي» على هذا الجهاز.",
       "confirm.notSaved": "تعذّر حفظ الطلب على هذا الجهاز، فاحتفظ بالرقم والرمز الآن.",
       "confirm.next": "الخطوة التالية",
@@ -57,6 +60,8 @@ window.Requests = (function () {
       "track.failed": "تعذّر البحث الآن. حاول مرة أخرى.",
       "track.offline": "لا يوجد اتصال بالإنترنت.",
       "track.added": "أُضيف الطلب إلى «طلباتي».",
+      "track.linkExpired": "انتهت صلاحية الرابط في هذه الرسالة. افتح أحدث رسالة وصلتك منا، أو أدخل رمز المتابعة.",
+      "track.opened": "فتحنا طلبك {ref}.",
       "confirm.copyFailed": "لم يسمح المتصفح بالنسخ. حدّدنا الرمز لك، انسخه يدويًا.",
       "req.updated": "آخر تحديث: {date}",
       "req.next.new": "وصل طلبك إلى الفريق وسيُراجَع قريبًا.",
@@ -108,6 +113,9 @@ window.Requests = (function () {
       "confirm.copy": "Copy the case number and tracking code",
       "confirm.copied": "Copied",
       "confirm.codeOnce": "This code is shown only once. Keep it with your case number to track your request from any device.",
+      "confirm.byEmail": "You'll get an email when the team replies, with a button that opens your request on any device. There's nothing to save.",
+      "confirm.backup": "Tracking code (backup)",
+      "confirm.backupHelp": "You won't usually need it. It only helps if the email doesn't reach you and you want to open your request on another device.",
       "confirm.saved": "We saved the case number and tracking code in My requests on this device.",
       "confirm.notSaved": "We couldn't save this request on this device, so please keep the number and code now.",
       "confirm.next": "Next step",
@@ -138,6 +146,8 @@ window.Requests = (function () {
       "track.failed": "Couldn't search right now. Please try again.",
       "track.offline": "No internet connection.",
       "track.added": "Added to My requests.",
+      "track.linkExpired": "The link in this email has expired. Open the latest email from us, or enter your tracking code.",
+      "track.opened": "Opened your request {ref}.",
       "confirm.copyFailed": "Your browser blocked copying. The code is selected; copy it by hand.",
       "req.updated": "Last update: {date}",
       "req.next.new": "Your request reached the team and will be reviewed soon.",
@@ -260,7 +270,7 @@ window.Requests = (function () {
   }
 
   /* ---------- 05 Confirmation, inside the chat ---------- */
-  function confirmCard(data, l, saved) {
+  function confirmCard(data, l, saved, byEmail = false) {
     const copyBtn = h("button", { class: "icon-btn", type: "button", "aria-label": t("confirm.copy", null, l), title: t("confirm.copy", null, l) }, ic("copy"));
     const copyNote = h("span", { class: "copy-note", role: "status", "aria-live": "polite" });
     const codeEl = h("strong", { class: "tracking-code", dir: "ltr" }, data.tracking_code);
@@ -291,12 +301,21 @@ window.Requests = (function () {
         fact(t("confirm.caseNo", null, l), data.reference, { class: "case-number", dir: "ltr" }),
         fact(t("confirm.type", null, l), t(`cat.${data.category}`, null, l)),
         fact(t("confirm.status", null, l), statusTag("new", l))),
-      h("div", { class: "tracking" },
-        h("div", { class: "tracking-row" },
-          h("div", {}, h("span", { class: "caption" }, t("confirm.code", null, l)), codeEl),
-          copyBtn),
-        copyNote,
-        h("p", { class: "help" }, t("confirm.codeOnce", null, l), " ", t(saved ? "confirm.saved" : "confirm.notSaved", null, l))),
+      // With an email, the reply email opens the request directly: the code is only a backup.
+      byEmail
+        ? h("div", { class: "tracking tracking-backup" },
+          h("p", { class: "by-email" }, ic("mail", "icon-sm"), h("span", {}, t("confirm.byEmail", null, l))),
+          h("details", {},
+            h("summary", {}, t("confirm.backup", null, l)),
+            h("div", { class: "tracking-row" }, codeEl, copyBtn),
+            copyNote,
+            h("p", { class: "help" }, t("confirm.backupHelp", null, l))))
+        : h("div", { class: "tracking" },
+          h("div", { class: "tracking-row" },
+            h("div", {}, h("span", { class: "caption" }, t("confirm.code", null, l)), codeEl),
+            copyBtn),
+          copyNote,
+          h("p", { class: "help" }, t("confirm.codeOnce", null, l), " ", t(saved ? "confirm.saved" : "confirm.notSaved", null, l))),
       h("div", { class: "next-step" }, h("span", { class: "caption" }, t("confirm.next", null, l)),
         h("p", {}, data.next_step[l] || data.next_step.ar)),
       h("div", { class: "confirm-actions" },
@@ -510,22 +529,44 @@ window.Requests = (function () {
     });
   }
 
-  /* The link in the reply notification is /?track=CX-XXXXXX#requests: fill in the case number
-     and ask only for the tracking code (which the message never contains). */
-  function prefillFromLink() {
-    let ref = null;
-    try { ref = new URLSearchParams(location.search).get("track"); } catch { /* old browser */ }
+  /* The button in a reply email is /?track=CX-XXXXXX#requests?key=…: the key opens the request
+     directly (no tracking code) and is kept in "My requests" on this device. Older emails have no
+     key: the case number is filled in and only the tracking code is asked for. */
+  async function openFromLink() {
+    let ref = null, key = null;
+    try {
+      ref = new URLSearchParams(location.search).get("track");
+      key = new URLSearchParams(location.hash.split("?")[1] || "").get("key");
+    } catch { /* old browser */ }
     if (!ref || !/^CX-[A-Z0-9]{4,12}$/i.test(ref)) return;
-    window.history.replaceState(null, "", `${location.pathname}#requests`);  // chat.js has its own `history`
-    const refInput = document.getElementById("track-ref");
-    const codeInput = document.getElementById("track-code");
-    refInput.value = ref.toUpperCase();
-    setTimeout(() => { codeInput.scrollIntoView({ block: "center" }); codeInput.focus({ preventScroll: true }); }, 200);
+    ref = ref.toUpperCase();
+    window.history.replaceState(null, "", `${location.pathname}#requests`);  // chat.js has its own `history`; the key leaves the address bar
+    const askCode = (message) => {
+      const refInput = document.getElementById("track-ref");
+      const codeInput = document.getElementById("track-code");
+      const error = document.getElementById("track-error");
+      refInput.value = ref;
+      if (message) { error.textContent = message; error.hidden = false; }
+      setTimeout(() => { codeInput.scrollIntoView({ block: "center" }); codeInput.focus({ preventScroll: true }); }, 200);
+    };
+    if (!key || !/^[A-Z0-9]{16}$/i.test(key)) { askCode(null); return; }
+    // Already here with its tracking code: that never expires, so keep it.
+    if (load().some((x) => x.ref === ref && /^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(x.code))) return;
+    try {
+      const r = await track(ref, key);
+      if (r.error) { askCode(t(r.error === "tooMany" ? "track.failed" : "track.linkExpired")); return; }
+      remember(r.reference, key.toUpperCase());
+      cache[r.reference] = r;
+      document.getElementById("track-status").textContent = t("track.opened", { ref: r.reference });
+      if (!document.getElementById("view-requests").hidden) await render(false);
+    } catch (err) {
+      askCode(t(isOffline(err) ? "track.offline" : "track.failed"));
+    }
   }
 
   function init() {
     wireTrackForm();
-    prefillFromLink();
+    openFromLink();
     load();
     if (!storageOk) return;
     refresh().catch(() => {});

@@ -5,9 +5,8 @@
   "new"; the expected reply time then counts from the follow-up.
 - One follow-up at a time: the visitor can write again after the team answers. At most
   MAX_FOLLOW_UPS per case, so a case can't turn into an open chat line.
-- When the team answers a follow-up, the earlier reply is kept in the conversation and the new
-  one becomes the case's reply. The rating is cleared: it was about the earlier reply.
-  Editing a reply nobody followed up on just corrects it, as before.
+- Every new team reply is a new message: the earlier reply is kept in the conversation and the
+  new one becomes the case's latest reply. The rating is cleared: it was about the earlier reply.
 - Follow-up text is redacted like the first question (no emails or phone numbers kept).
 """
 from datetime import datetime, timezone
@@ -79,11 +78,12 @@ def add_follow_up(session: Session, case: SupportCase, text: str, now: datetime)
 
 
 def before_reply(session: Session, case: SupportCase) -> bool:
-    """Called before a staff reply is saved. When it answers a follow-up, the earlier reply is
-    kept in the conversation and the rating cleared. Returns whether it answers a follow-up."""
-    if not case.reply or not pending(case, messages(session, case.id)):
+    """Called before a staff reply is saved. The earlier reply (if any) is kept in the
+    conversation and the rating cleared. Returns whether the new reply answers a follow-up."""
+    if not case.reply:
         return False
+    answers = pending(case, messages(session, case.id))
     session.add(CaseMessage(case_id=case.id, author="team", text=case.reply,
                             staff_name=case.replied_by, created_at=case.replied_at or case.updated_at))
     case.rating, case.rated_at, case.awaiting_since = None, None, None
-    return True
+    return answers

@@ -82,11 +82,11 @@ def test_alerts(client):
     with Session(engine) as s:
         old = s.exec(select(SupportCase)).first()
         old.created_at = datetime.now(timezone.utc) - timedelta(hours=72)
-        s.add(old)
+        s.add(old)  # a late request is shown by the overdue indicator, not as an alert
         s.add(UnansweredQuestion(key="k", question="سؤال متكرر", count=12))
         s.commit()
     kinds = {a["kind"]: a["count"] for a in client.get("/api/alerts", headers=AUTH).json()}
-    assert kinds == {"high_frequency_unanswered": 1, "stale_cases": 1, "complaints_spike": 3}
+    assert kinds == {"high_frequency_unanswered": 1, "complaints_spike": 3}
 
 
 # ---- FAQ editor + action log ----

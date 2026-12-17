@@ -45,8 +45,8 @@ def pending(case: SupportCase, msgs: list[CaseMessage]) -> bool:
 
 
 def can_follow_up(case: SupportCase, msgs: list[CaseMessage]) -> bool:
-    return bool(case.reply) and not pending(case, msgs) and \
-        sum(m.author == "member" for m in msgs) < MAX_FOLLOW_UPS
+    """The visitor can add to a request at any time (before or after a reply), up to the limit."""
+    return sum(m.author == "member" for m in msgs) < MAX_FOLLOW_UPS
 
 
 def due_from(case: SupportCase) -> datetime:
@@ -64,16 +64,16 @@ def rate(session: Session, case: SupportCase, rating: str, now: datetime) -> Non
 
 def add_follow_up(session: Session, case: SupportCase, text: str, now: datetime) -> CaseMessage:
     msgs = messages(session, case.id)
-    if not case.reply:
-        raise FollowUpError("no_reply")
-    if pending(case, msgs):
-        raise FollowUpError("waiting_for_reply")
     if sum(m.author == "member" for m in msgs) >= MAX_FOLLOW_UPS:
         raise FollowUpError("too_many_follow_ups")
+    # Adding detail to a request still waiting for its reply keeps its place and its expected
+    # reply time; a follow-up after a reply (or on a closed request) starts a new wait.
+    adding = case.status != CaseStatus.closed and (not case.reply or pending(case, msgs))
     message = CaseMessage(case_id=case.id, author="member", text=redact(text)[:2000], created_at=now)
     lifecycle.on_follow_up(case, message)
-    case.status = CaseStatus.new
-    case.awaiting_since = now
+    if not adding:
+        case.status = CaseStatus.new
+        case.awaiting_since = now
     case.updated_at = now
     session.add(message)
     session.add(case)

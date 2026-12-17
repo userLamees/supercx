@@ -660,9 +660,7 @@ dialog.modal::backdrop { background: var(--c-overlay); }
 /* With an email, the reply email opens the request: the tracking code is a folded backup. */
 .by-email { display: flex; align-items: flex-start; gap: var(--s-2); margin: 0; color: var(--c-heading); }
 .by-email .icon { flex: none; margin-top: 3px; color: var(--c-link); }
-.tracking-backup details { display: grid; gap: var(--s-2); }
-.tracking-backup summary { cursor: pointer; color: var(--c-link); font-size: var(--fs-caption); min-height: var(--tap); display: flex; align-items: center; }
-.tracking-backup details[open] summary { margin-bottom: var(--s-2); }
+
 .next-step .estimate { color: var(--c-meta); font-weight: 400; }
 .confirm-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .confirm-actions .btn { flex: 1 1 auto; gap: var(--s-1); }
@@ -751,6 +749,18 @@ dialog.drawer {
 .period-bar.is-inline .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .period-bar.is-inline #period-range { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 [data-period-slot]:empty { display: none; }
+.period-icon { display: none; color: var(--c-meta); }
+.period-bar.is-inline .period-icon { display: inline-flex; }
+.period-bar.is-inline .period-main { flex-wrap: nowrap; }
+/* Overview: title with the period beside it, a row of section links, and a heading per section. */
+.dash-head-tools { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s-3); }
+.dash-head-tools > div:first-child { display: grid; gap: var(--s-1); }
+.ov-nav { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: var(--s-2) 0 var(--s-2); }
+.ov-section { display: grid; gap: var(--s-3); scroll-margin-top: var(--s-10); }
+.ov-section + .ov-section { margin-top: var(--s-6); }
+.ov-section-head { display: grid; gap: var(--s-1); }
+.ov-section-head .kpi-group { margin: 0; font-size: var(--fs-title3); color: var(--c-heading); }
+.ov-section-head .kpi-group .icon { color: var(--c-link); }
 .dash-head .demo-tag { justify-self: start; margin-top: var(--s-1); }
 .overview { display: grid; gap: var(--s-4); }
 .kpis { display: grid; grid-template-columns: 1fr; gap: var(--s-3); }

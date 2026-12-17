@@ -3,6 +3,9 @@
   const dict = { ar: {}, en: {} };
   let lang = "ar";
   try { lang = localStorage.getItem("supercx.lang") === "en" ? "en" : "ar"; } catch { /* private mode */ }
+  // ?lang=en|ar (used by the website embed) wins over the saved choice for this visit.
+  const asked = new URLSearchParams(location.search).get("lang");
+  if (asked === "en" || asked === "ar") lang = asked;
 
   // The assistant's name comes from the server (config ASSISTANT_NAME_AR / _EN) via meta tags,
   // and fills {assistant} in any string. Pages without it fall back to a generic word.

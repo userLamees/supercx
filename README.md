@@ -379,6 +379,22 @@ Available helpers: `get_tiers()`, `get_tier(id)`. The UI creates the support cas
 | Requests in the association's system | **Demo, ready for live** | Demo outbox until `CASE_SYNC=webhook` or `email` is set |
 | AI answers | **Live with `OPENAI_API_KEY`** | LangGraph agent over the FAQ (Chroma) and live tier data; rule-based fallback without a key |
 
+## Handover, cost and license
+
+- **License:** MIT (`LICENSE`): the association may use, change and run it freely.
+- **Monthly cost, moving to the association's accounts, responsibilities and a 3-month plan:** `docs/HANDOVER.md`.
+- **Privacy:** the "Where is your data kept?" link (start screen, verification, contact form, consent card) explains what is stored, where, and who sees it.
+
+## Add the assistant to the association's website
+
+One line before `</body>` on any page adds a floating chat button that opens the assistant:
+
+```html
+<script src="https://<service>/static/embed.js" defer></script>
+```
+
+`data-lang="en"` opens it in English; `data-position="left"` moves the button to the left. The assistant runs in an iframe from its own address (`/?lang=…`), so the host page shares no data with it.
+
 ## Still to do
 
 - From the association: the member registry endpoint and token (`MEMBER_REGISTRY=api`), and where requests should go (a webhook URL, or a team inbox).

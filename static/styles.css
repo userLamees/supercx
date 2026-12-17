@@ -1017,3 +1017,17 @@ a.chip, button.chip, .listen-btn { min-height: var(--tap); }
 .detail-block > .team-reply, .detail-block > .member-note { margin-top: var(--s-2); }
 .digest-panel { display: grid; gap: var(--s-2); }
 .digest-panel > .btn { justify-self: start; gap: var(--s-1); }
+
+/* Where is your data kept? */
+.privacy-more { display: flex; justify-content: center; margin-top: var(--s-1); }
+.privacy-link {
+  min-height: var(--tap); padding: 0 var(--s-2); border: 0; background: none; cursor: pointer;
+  font: inherit; font-size: var(--fs-caption); color: var(--c-blue); text-decoration: underline; text-underline-offset: 3px;
+}
+.help .privacy-link { min-height: 0; padding: 0; }
+.privacy-link:focus-visible { outline: 2px solid var(--c-blue); outline-offset: 2px; border-radius: var(--r-sm); }
+.privacy-list { display: grid; gap: var(--s-4); margin: 0; padding: 0; list-style: none; }
+.privacy-list li { display: grid; grid-template-columns: auto 1fr; gap: var(--s-3); align-items: start; }
+.privacy-list .icon { width: 20px; height: 20px; color: var(--c-blue); margin-top: 2px; }
+.privacy-list h3 { font-size: var(--fs-body); color: var(--c-heading); margin-bottom: var(--s-1); }
+.privacy-list p { font-size: var(--fs-footnote); color: var(--c-text); line-height: 1.7; }

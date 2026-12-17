@@ -186,6 +186,14 @@ def recent(session: Session, limit: int = 5) -> list[StaffDigest]:
     return list(session.exec(select(StaffDigest).order_by(StaffDigest.created_at.desc()).limit(limit)))
 
 
+def _auto_close() -> None:
+    """Replied requests with no word from the visitor for AUTO_CLOSE_DAYS close on their own."""
+    from . import lifecycle
+    with Session(engine) as session:
+        if lifecycle.auto_close(session):
+            session.commit()
+
+
 async def loop() -> None:
     """Runs for the life of the app: checks every CHECK_EVERY whether today's email is due."""
     while True:
@@ -194,3 +202,7 @@ async def loop() -> None:
             await asyncio.to_thread(run_once)
         except Exception:  # noqa: BLE001 (a bad check must not stop the next one)
             log.exception("overdue digest check failed")
+        try:
+            await asyncio.to_thread(_auto_close)
+        except Exception:  # noqa: BLE001
+            log.exception("auto-close check failed")

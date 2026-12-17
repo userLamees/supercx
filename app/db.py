@@ -38,6 +38,10 @@ class SupportCase(SQLModel, table=True):
     rated_at: Optional[datetime] = Field(default=None, index=True)
     # Set when the visitor sends a follow-up: the expected reply time counts from here.
     awaiting_since: Optional[datetime] = None
+    first_replied_at: Optional[datetime] = Field(default=None, index=True)  # the team's first reply (never moves)
+    # How the request ended (app/lifecycle.py): helpful | auto | staff | legacy. Cleared when it reopens.
+    closed_at: Optional[datetime] = Field(default=None, index=True)
+    closed_reason: Optional[str] = None
 
 
 class CaseMessage(SQLModel, table=True):
@@ -51,6 +55,7 @@ class CaseMessage(SQLModel, table=True):
     author: str                             # member | team
     text: str                               # member text is redacted when saved
     staff_name: Optional[str] = None        # team messages; shown to staff only
+    reopened: bool = False                  # a follow-up that reopened a closed request
 
 
 class StaffDigest(SQLModel, table=True):

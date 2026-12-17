@@ -5,14 +5,14 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from typing import Literal, Optional
 
-from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Request, Response, status
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query, Request, Response, status
 from html import escape
 
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session, func, select
 
-from app import audit, cases, config, digest, followups, mailer, notify, otp, overview, speech, staff as staff_accounts
+from app import audit, cases, config, digest, followups, lifecycle, mailer, notify, otp, overview, speech, staff as staff_accounts
 from app.agent import run_agent
 from app.cases import case_reference
 from app.config import (ALERT_CASE_AGE_HOURS, ALERT_COMPLAINTS_PER_WEEK, HIGH_FREQUENCY_THRESHOLD,
@@ -371,6 +371,7 @@ def case_out(case: SupportCase, msgs: Optional[list[CaseMessage]] = None) -> Sup
         replied_by=case.replied_by, due_at=_iso(cases.due_at(due_from)),
         overdue=cases.is_overdue(due_from, case.status), demo=bool(case.demo),
         rating=case.rating, rated_at=_iso(case.rated_at),
+        first_replied_at=_iso(case.first_replied_at), closed_at=_iso(case.closed_at), closed_reason=case.closed_reason,
         messages=[message_out(m, staff=True) for m in msgs], follow_up_pending=followups.pending(case, msgs))
 
 
@@ -380,7 +381,8 @@ def track_out(case: SupportCase, session: Session) -> TrackResponse:
                          status=case.status, created_at=_iso(case.created_at),
                          updated_at=_iso(case.updated_at), replied_at=_iso(case.replied_at),
                          reply=case.reply, due_at=_iso(cases.due_at(followups.due_from(case))),
-                         rating=case.rating, messages=[message_out(m, staff=False) for m in msgs],
+                         rating=case.rating, closed_at=_iso(case.closed_at), closed_reason=case.closed_reason,
+                         messages=[message_out(m, staff=False) for m in msgs],
                          can_follow_up=followups.can_follow_up(case, msgs))
 
 
@@ -410,7 +412,12 @@ def track_case(payload: TrackRequest, request: Request, session: Session = Depen
     """Public: case number + tracking code -> status, dates, the team's reply and the conversation
     after it. Never the request text, the contact details or a staff member's name."""
     case = tracked_case(payload, request, session)
-    return case if isinstance(case, JSONResponse) else track_out(case, session)
+    if isinstance(case, JSONResponse):
+        return case
+    if lifecycle.auto_close(session):
+        session.commit()
+        session.refresh(case)
+    return track_out(case, session)
 
 
 def _follow_up_error(err: followups.FollowUpError) -> JSONResponse:
@@ -453,12 +460,14 @@ def track_follow_up(payload: TrackFollowUp, request: Request, background: Backgr
 
 @app.get("/api/support-cases", response_model=list[SupportCaseOut],
          dependencies=[Depends(require_support_token)])
-def list_cases(case_status: Optional[CaseStatus] = None, category: Optional[CaseCategory] = None,
+def list_cases(case_status: Optional[list[CaseStatus]] = Query(default=None), category: Optional[CaseCategory] = None,
                p: overview.Period = Depends(overview.period),
                session: Session = Depends(get_session)) -> list[SupportCaseOut]:
+    if lifecycle.auto_close(session):
+        session.commit()
     query = select(SupportCase).where(*p.where(SupportCase.created_at)).order_by(SupportCase.created_at.desc())
-    if case_status:
-        query = query.where(SupportCase.status == case_status)
+    if case_status:  # one or more (?case_status=new&case_status=in_progress)
+        query = query.where(SupportCase.status.in_(case_status))
     if category:
         query = query.where(SupportCase.category == category.value)
     found = session.exec(query).all()
@@ -471,13 +480,13 @@ def list_cases(case_status: Optional[CaseStatus] = None, category: Optional[Case
 
 
 @app.get("/api/support-cases/export.csv", dependencies=[Depends(require_support_token)])
-def export_cases(lang: Literal["ar", "en"] = "ar", case_status: Optional[CaseStatus] = None,
+def export_cases(lang: Literal["ar", "en"] = "ar", case_status: Optional[list[CaseStatus]] = Query(default=None),
                  category: Optional[CaseCategory] = None, p: overview.Period = Depends(overview.period),
                  actor: str = Depends(audit.staff_name),
                  session: Session = Depends(get_session)) -> Response:
     query = select(SupportCase).where(*p.where(SupportCase.created_at)).order_by(SupportCase.created_at.desc())
-    if case_status:
-        query = query.where(SupportCase.status == case_status)
+    if case_status:  # one or more (?case_status=new&case_status=in_progress)
+        query = query.where(SupportCase.status.in_(case_status))
     if category:
         query = query.where(SupportCase.category == category.value)
     cases = session.exec(query).all()
@@ -515,8 +524,10 @@ def reply_case(case_id: str, payload: SupportCaseReply, request: Request, backgr
     now = _now()
     case.reply = payload.reply
     case.replied_at = now
+    case.first_replied_at = case.first_replied_at or now
     case.replied_by = actor or None
     case.status = CaseStatus.replied
+    lifecycle.clear_closed(case)
     case.updated_at = now
     session.add(case)
     audit.log(session, actor, "case.follow_up_reply" if answers_follow_up else "case.reply",
@@ -577,8 +588,14 @@ def update_case(case_id: str, payload: SupportCaseUpdate, background: Background
     if case is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Case not found")
     old = case.status
-    case.status = payload.status
-    case.updated_at = datetime.now(timezone.utc)
+    now = datetime.now(timezone.utc)
+    if payload.status == CaseStatus.closed:
+        if old != CaseStatus.closed:
+            lifecycle.close(case, "staff", now)
+    else:
+        case.status = payload.status
+        lifecycle.clear_closed(case)
+    case.updated_at = now
     session.add(case)
     audit.log(session, actor, "case.status", "case", case.id,
               f"{case_reference(case.id)}: {getattr(old, 'value', old)} → {payload.status.value}")
@@ -775,6 +792,8 @@ def audit_log(target_id: Optional[str] = None, limit: int = 100,
 def staff_overview(p: overview.Period = Depends(overview.period),
                    session: Session = Depends(get_session)) -> Overview:
     """Defaults to the last 7 days when no dates are given."""
+    if lifecycle.auto_close(session):
+        session.commit()
     return overview.build(session, p)
 
 

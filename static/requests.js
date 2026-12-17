@@ -64,6 +64,16 @@ window.Requests = (function () {
       "track.opened": "فتحنا طلبك {ref}.",
       "confirm.copyFailed": "لم يسمح المتصفح بالنسخ. حدّدنا الرمز لك، انسخه يدويًا.",
       "req.updated": "آخر تحديث: {date}",
+      "req.line.waiting": "قيد المراجعة · الرد المتوقع قبل {date}",
+      "req.line.followUp": "وصلت متابعتك · الرد المتوقع قبل {date}",
+      "req.line.replied": "تم الرد · {date}",
+      "req.closedBy.helpful": "أُغلق: أفادك الرد · {date}",
+      "req.closedBy.auto": "أُغلق تلقائيًا · {date}",
+      "req.closedBy.staff": "أغلقه الفريق · {date}",
+      "req.closedBy.legacy": "مغلق · {date}",
+      "req.followUp.reopen": "عندي متابعة",
+      "req.show": "عرض التفاصيل",
+      "req.rate.closing": "شكرًا لك! أغلقنا الطلب، وتجده في «طلبات مغلقة» إن احتجته.",
       "req.next.new": "وصل طلبك إلى الفريق وسيُراجَع قريبًا.",
       "req.next.in_progress": "يعمل الفريق على طلبك الآن.",
       "req.next.replied": "اقرأ رد الفريق أعلاه. إن بقي عندك سؤال عن الطلب نفسه، أضف متابعة.",
@@ -150,6 +160,16 @@ window.Requests = (function () {
       "track.opened": "Opened your request {ref}.",
       "confirm.copyFailed": "Your browser blocked copying. The code is selected; copy it by hand.",
       "req.updated": "Last update: {date}",
+      "req.line.waiting": "Under review · reply expected by {date}",
+      "req.line.followUp": "Your follow-up arrived · reply expected by {date}",
+      "req.line.replied": "Replied · {date}",
+      "req.closedBy.helpful": "Closed: the reply helped · {date}",
+      "req.closedBy.auto": "Closed automatically · {date}",
+      "req.closedBy.staff": "Closed by the team · {date}",
+      "req.closedBy.legacy": "Closed · {date}",
+      "req.followUp.reopen": "I have a follow-up",
+      "req.show": "Show details",
+      "req.rate.closing": "Thank you! We closed the request; you'll find it under “Closed requests” if you need it.",
       "req.next.new": "Your request reached the team and will be reviewed soon.",
       "req.next.in_progress": "The team is working on your request.",
       "req.next.replied": "Read the team's reply above. If you still have a question about this request, add a follow-up.",
@@ -258,17 +278,6 @@ window.Requests = (function () {
     { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Riyadh" }).format(new Date(iso));
   const statusTag = (s, l) => h("span", { class: `tag req-status req-${s}` }, t(`req.status.${s}`, null, l));
 
-  function timeline(r, l) {
-    const step = (cls, text, date, glyph) => h("li", { class: cls }, h("span", { class: "dot" }, glyph ? ic(glyph) : null),
-      h("span", { class: "step-text" }, text), date ? h("span", { class: "caption" }, shortDate(date, l)) : null);
-    const s = r.status;
-    const final = s === "closed" ? ["req.closed", r.updated_at] : s === "replied" ? ["req.replied", r.replied_at] : ["req.replyPending", null];
-    return h("ol", { class: "timeline timeline-compact" },
-      step("done", t("req.received", null, l), r.created_at, "check"),
-      step(s === "new" ? "" : s === "in_progress" ? "current" : "done", t("req.processing", null, l), null, s === "new" || s === "in_progress" ? null : "check"),
-      step(s === "replied" || s === "closed" ? "done" : "", t(final[0], null, l), final[1], s === "replied" || s === "closed" ? "check" : null));
-  }
-
   /* ---------- 05 Confirmation, inside the chat ---------- */
   function confirmCard(data, l, saved, byEmail = false) {
     const copyBtn = h("button", { class: "icon-btn", type: "button", "aria-label": t("confirm.copy", null, l), title: t("confirm.copy", null, l) }, ic("copy"));
@@ -347,37 +356,51 @@ window.Requests = (function () {
         h("div", { class: "request-head" }, h("strong", { class: "case-number", dir: "ltr" }, it.ref)),
         h("p", { class: "help" }, t(key)), remove);
     }
-    const waiting = r.status === "new" || r.status === "in_progress";
     const msgs = r.messages || [];
     const lastMine = msgs.length && msgs[msgs.length - 1].author === "member" &&
       (!r.replied_at || msgs[msgs.length - 1].created_at > r.replied_at);
-    const li = h("li", { class: `card card-white request-item${hasNew(it) ? " has-new" : ""}` });
+    const closed = r.status === "closed";
+    const state = note(it.ref);
+    // Compact by default: only a request with a new reply (or one the visitor is acting on) is open.
+    if (state.expanded === undefined) state.expanded = hasNew(it) || load().length === 1 && !closed;
+    const li = h("li", { class: `card card-white request-item${hasNew(it) ? " has-new" : ""}${closed ? " is-closed" : ""}` });
     const redraw = () => { li.replaceWith(itemCard(it)); I18N.icons(); };
-    li.append(...[  // DOM append doesn't skip null: filter below
-      h("div", { class: "request-head" },
-        h("div", {}, h("strong", { class: "case-number", dir: "ltr" }, r.reference),
-          h("span", { class: "caption" }, `${t(`cat.${r.category}`)} · ${shortDate(r.created_at, l)}`)),
-        h("span", { class: "tag-row" }, hasNew(it) ? h("span", { class: "tag tag-new" }, t("req.new")) : null, statusTag(r.status, l))),
-      timeline(r, l),
-      ...thread(r, l),
-      r.reply && !lastMine ? rating(it, r, redraw) : null,
-      h("div", { class: "next-step" },
-        h("span", { class: "caption" }, t("confirm.next")),
-        h("p", {}, t(lastMine ? "req.next.followUp" : `req.next.${r.status}`)),
-        waiting ? h("p", { class: "caption" }, t("req.due", { date: shortDate(r.due_at, l) })) : null),
-      r.can_follow_up ? followUp(it, redraw) : null,
-      h("p", { class: "caption" }, t("req.updated", { date: shortDate(r.updated_at || r.created_at, l) })),
-      remove].filter(Boolean));
+    const items = threadItems(r);
+    const latest = items[items.length - 1];
+    const line = closed ? t(`req.closedBy.${r.closed_reason || "legacy"}`, { date: shortDate(r.closed_at || r.updated_at, l) })
+      : r.status === "replied" ? t("req.line.replied", { date: shortDate(r.replied_at || r.updated_at, l) })
+      : t(lastMine ? "req.line.followUp" : "req.line.waiting", { date: shortDate(r.due_at, l) });
+    const bodyId = `req-body-${it.ref}`;
+    const summary = h("button", { class: "request-summary", type: "button", "aria-expanded": String(state.expanded), "aria-controls": bodyId,
+      onclick: () => { state.expanded = !state.expanded; redraw(); } },
+      h("span", { class: "request-head" },
+        h("span", { class: "request-title" }, h("strong", { class: "case-number", dir: "ltr" }, r.reference),
+          h("span", { class: "caption" }, t(`cat.${r.category}`))),
+        h("span", { class: "tag-row" }, hasNew(it) ? h("span", { class: "tag tag-new" }, t("req.new")) : statusTag(r.status, l),
+          ic(state.expanded ? "chevron-up" : "chevron-down", "icon-sm chevron"))),
+      h("span", { class: "request-line caption" }, line),
+      !state.expanded && latest ? h("span", { class: "request-preview", dir: "auto" }, latest.text) : null);
+    const body = h("div", { class: "request-body", id: bodyId, hidden: !state.expanded },
+      ...[...thread(r, l),
+        r.reply && !lastMine && !closed ? rating(it, r, redraw) : null,
+        state.rateMsg && closed ? h("p", { class: "help", role: "status" }, t(state.rateMsg)) : null,
+        lastMine ? h("p", { class: "help" }, t("req.next.followUp")) : null,
+        r.can_follow_up ? followUp(it, redraw, closed) : null,
+        remove].filter(Boolean));
+    li.append(summary, body);
     return li;
+  }
+
+  function threadItems(r) {
+    const items = (r.messages || []).map((m) => ({ ...m }));
+    if (r.reply) items.push({ author: "team", text: r.reply, created_at: r.replied_at || r.updated_at });
+    return items.sort((a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0));
   }
 
   /* The team's replies and the visitor's follow-ups, oldest first. The current reply is r.reply;
      earlier replies and follow-ups come in r.messages. */
   function thread(r, l) {
-    const items = (r.messages || []).map((m) => ({ ...m }));
-    if (r.reply) items.push({ author: "team", text: r.reply, created_at: r.replied_at || r.updated_at });
-    items.sort((a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0));
-    return items.map((m) => h("div", { class: m.author === "team" ? "team-reply" : "member-note" },
+    return threadItems(r).map((m) => h("div", { class: m.author === "team" ? "team-reply" : "member-note" },
       h("span", { class: "caption" }, t(m.author === "team" ? "req.teamReply" : "req.youWrote"),
         m.created_at ? ` · ${shortDate(m.created_at, l)}` : ""),
       h("p", { dir: "auto" }, m.text)));
@@ -400,7 +423,10 @@ window.Requests = (function () {
         state.busy = false;
         if (result.data) {
           cache[it.ref] = result.data;
-          state.rateMsg = value === "helpful" ? "req.rate.thanks" : "req.rate.sorry";
+          state.rateMsg = result.data.status === "closed" ? "req.rate.closing" : value === "helpful" ? "req.rate.thanks" : "req.rate.sorry";
+          if (result.data.status === "closed") {
+            setTimeout(() => { state.rateMsg = null; state.expanded = false; render(false); }, 3500);
+          }
           if (value === "not_helpful" && result.data.can_follow_up) state.open = true;
         } else state.rateMsg = result.error === "offline" ? "req.offline" : "req.actionFailed";
         redraw();
@@ -412,14 +438,14 @@ window.Requests = (function () {
       state.rateMsg ? h("p", { class: "help", role: "status" }, t(state.rateMsg)) : null);
   }
 
-  function followUp(it, redraw) {
+  function followUp(it, redraw, closed = false) {
     const state = note(it.ref);
     if (!state.open) {
       return h("div", {},
         state.sent ? h("p", { class: "help", role: "status" }, t("req.followUp.sent")) : null,
         h("button", { class: "btn btn-sm btn-text", type: "button",
           onclick: () => { state.open = true; state.sent = false; redraw(); } },
-          ic("message-square-plus", "icon-sm"), t("req.followUp.add")));
+          ic("message-square-plus", "icon-sm"), t(closed ? "req.followUp.reopen" : "req.followUp.add")));
     }
     const id = `fu-${it.ref}`;
     const box = h("textarea", { class: "input", id, rows: "3", maxlength: "2000", dir: "auto",

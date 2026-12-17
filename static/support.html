@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/tokens.css?v=19">
-  <link rel="stylesheet" href="/static/styles.css?v=26">
+  <link rel="stylesheet" href="/static/styles.css?v=28">
 </head>
 <body>
   <div class="dash">
@@ -112,7 +112,9 @@
         <!-- Smart alerts (idea 62) -->
         <section class="alerts" id="alerts" aria-live="polite" hidden></section>
 
-        <!-- Date filter: overview, unanswered questions and support cases. Kept in the URL hash. -->
+        <!-- Date filter: overview, unanswered questions and support cases. Kept in the URL hash.
+             On a list page it moves into that list's toolbar ([data-period-slot]), so all filters sit in one place. -->
+        <div id="period-home"></div>
         <section class="period-bar" id="period-bar" hidden>
           <div class="period-main">
             <label class="label" for="period" data-i18n="period.label">الفترة</label>
@@ -166,6 +168,7 @@
             <div class="panel-head">
               <h3 data-i18n="dash.tableTitle">أسئلة لم يُجب عنها</h3>
               <div class="panel-tools">
+                <div data-period-slot="unanswered"></div>
                 <label class="sr-only" for="sort" data-i18n="dash.sortLabel">ترتيب الأسئلة</label>
                 <select class="select" id="sort">
                   <option value="count" data-i18n="dash.sortCount">الأكثر تكرارًا أولًا</option>
@@ -203,8 +206,16 @@
             <p data-i18n="dash.casesSub">الحالات المحالة من المساعد مع وسيلة التواصل إن وُجدت.</p>
           </div>
           <section class="panel">
+            <!-- What needs the team first; answered and closed requests are kept apart. -->
+            <div class="case-tabs" role="tablist" id="case-tabs" data-i18n-aria="dash.filterStatus" aria-label="حالة الطلب">
+              <button type="button" role="tab" data-tab="needs"><span data-i18n="dash.tab.needs">بحاجة لرد</span> <span class="tab-count" data-count="needs"></span></button>
+              <button type="button" role="tab" data-tab="waiting"><span data-i18n="dash.tab.waiting">بانتظار صاحب الطلب</span> <span class="tab-count" data-count="waiting"></span></button>
+              <button type="button" role="tab" data-tab="closed"><span data-i18n="dash.tab.closed">مغلقة</span> <span class="tab-count" data-count="closed"></span></button>
+              <button type="button" role="tab" data-tab="all"><span data-i18n="dash.tab.all">الكل</span> <span class="tab-count" data-count="all"></span></button>
+            </div>
             <div class="panel-head">
               <div class="panel-tools">
+                <div data-period-slot="cases"></div>
                 <label class="sr-only" for="filter-category" data-i18n="dash.filterCategory">نوع الطلب</label>
                 <select class="select" id="filter-category">
                   <option value="" data-i18n="dash.allTypes">كل الأنواع</option>
@@ -213,14 +224,6 @@
                   <option value="complaint" data-i18n="cat.complaint">شكوى</option>
                   <option value="suggestion" data-i18n="cat.suggestion">مقترح</option>
                   <option value="service" data-i18n="cat.service">طلب خدمة</option>
-                </select>
-                <label class="sr-only" for="filter-status" data-i18n="dash.filterStatus">حالة الطلب</label>
-                <select class="select" id="filter-status">
-                  <option value="" data-i18n="dash.allStatuses">كل الحالات</option>
-                  <option value="new" data-i18n="status.new">جديدة</option>
-                  <option value="in_progress" data-i18n="status.in_progress">قيد المعالجة</option>
-                  <option value="replied" data-i18n="status.replied">تم الرد</option>
-                  <option value="closed" data-i18n="status.closed">مغلقة</option>
                 </select>
                 <label class="search search-sm"><i data-lucide="search" class="icon icon-sm"></i>
                   <span class="sr-only" data-i18n="dash.searchCases">ابحث برقم الحالة أو النص</span>
@@ -235,7 +238,6 @@
                 <th scope="col" data-i18n="dash.colDate">التاريخ</th>
                 <th scope="col" data-i18n="dash.colType">النوع</th>
                 <th scope="col" data-i18n="dash.colQuestion">السؤال</th>
-                <th scope="col" data-i18n="dash.colTier">العضوية</th>
                 <th scope="col" data-i18n="dash.colContact">التواصل</th>
                 <th scope="col" data-i18n="dash.colStatus">الحالة</th>
                 <th scope="col"><span class="sr-only" data-i18n="dash.colAction">الإجراء</span></th>
@@ -474,6 +476,7 @@
         </div>
         <p class="form-error" id="cd-error" role="alert" hidden></p>
         <button class="btn btn-primary btn-block" type="submit" id="cd-send" data-i18n="detail.send">إرسال الرد</button>
+        <button class="btn btn-secondary btn-block" type="button" id="cd-close" hidden><i data-lucide="circle-check" class="icon icon-sm"></i><span data-i18n="detail.close">إغلاق الطلب</span></button>
       </form>
       <div id="cd-more"></div>
     </div>
@@ -484,7 +487,7 @@
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="/static/brand.js?v=19"></script>
   <script src="/static/i18n.js?v=20"></script>
-  <script src="/static/overview.js?v=22"></script>
-  <script src="/static/support.js?v=25"></script>
+  <script src="/static/overview.js?v=23"></script>
+  <script src="/static/support.js?v=27"></script>
 </body>
 </html>

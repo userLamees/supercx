@@ -5,10 +5,12 @@ from datetime import date, datetime, time, timedelta, timezone
 from typing import Optional
 
 from fastapi import HTTPException, Query, status
+
+from . import config
 from sqlmodel import Session, func, select
 
-from .cases import RIYADH, case_reference, is_overdue
-from .db import ChatEvent, FaqItem, SupportCase, UnansweredQuestion
+from .cases import RIYADH, case_reference, due_at, is_overdue
+from .db import CaseMessage, ChatEvent, FaqItem, SupportCase, UnansweredQuestion
 from .schemas import (CaseStatus, DayCount, Metric, Overview, OverviewCase, OverviewQuestion, PreviousPeriod)
 
 CHART_DAYS = 14
@@ -120,7 +122,39 @@ def _rates(session: Session, p: Period) -> dict:
     return dict(questions=total, answered=_metric(answered, total), escalated=_metric(escalated, total),
                 verified_answers=_metric(sourced, total), handoff_success=_metric(handed_off, escalated),
                 register_after_recommend=_metric(registered, recommended),
-                satisfaction=_metric(sum(r == "helpful" for r in rated), len(rated)))
+                satisfaction=_metric(sum(r == "helpful" for r in rated), len(rated)), **_team(session, p))
+
+
+def _aware(dt: datetime) -> datetime:
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+
+def _team(session: Session, p: Period) -> dict:
+    """How the team handled requests in the period (app/lifecycle.py records how each one ended)."""
+    closed_rows = session.exec(select(SupportCase.id, SupportCase.closed_reason)
+                               .where(SupportCase.closed_at.is_not(None), *p.where(SupportCase.closed_at))).all()
+    closed_by = {reason: 0 for reason in ("helpful", "auto", "staff", "legacy")}
+    for _, reason in closed_rows:
+        closed_by[reason or "legacy"] = closed_by.get(reason or "legacy", 0) + 1
+    helpful_ids = [cid for cid, reason in closed_rows if reason == "helpful"]
+    followed_up = set(session.exec(select(CaseMessage.case_id).where(
+        CaseMessage.case_id.in_(helpful_ids), CaseMessage.author == "member")).all()) if helpful_ids else set()
+    recorded = len(closed_rows) - closed_by["legacy"]
+    reopens = _count_messages(session, CaseMessage.reopened == True, *p.where(CaseMessage.created_at))  # noqa: E712
+
+    first = session.exec(select(SupportCase.created_at, SupportCase.first_replied_at, SupportCase.rating)
+                         .where(SupportCase.first_replied_at.is_not(None), *p.where(SupportCase.first_replied_at))).all()
+    hours = [(_aware(r) - _aware(c)).total_seconds() / 3600 for c, r, _ in first]
+    return dict(closed=len(closed_rows), closed_by=closed_by,
+                first_contact_resolution=_metric(len(helpful_ids) - len(followed_up), recorded),
+                on_time=_metric(sum(_aware(r) <= due_at(c) for c, r, _ in first), len(first)),
+                reopened=_metric(reopens, len(closed_rows) + reopens),
+                rated_share=_metric(sum(rating is not None for _, _, rating in first), len(first)),
+                first_reply_hours=round(sum(hours) / len(hours), 1) if hours else None)
+
+
+def _count_messages(session: Session, *conds) -> int:
+    return session.exec(select(func.count()).select_from(CaseMessage).where(*conds)).one()
 
 
 def build(session: Session, p: Period) -> Overview:
@@ -166,4 +200,6 @@ def build(session: Session, p: Period) -> Overview:
         recent_cases=[OverviewCase(id=c.id, reference=case_reference(c.id), created_at=_iso(c.created_at),
                                    category=c.category or "inquiry", status=c.status,
                                    overdue=is_overdue(c.awaiting_since or c.created_at, c.status)) for c in recent],
-        demo_events=demo, previous=previous, **rates)
+        demo_events=demo, previous=previous, auto_close_days=config.AUTO_CLOSE_DAYS, awaiting_requester=session.exec(
+            select(func.count()).select_from(SupportCase).where(SupportCase.status == CaseStatus.replied)).one(),
+        **rates)

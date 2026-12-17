@@ -14,6 +14,7 @@ from typing import Optional
 
 from sqlmodel import Session, select
 
+from . import lifecycle
 from .db import CaseMessage, SupportCase
 from .redact import redact
 from .schemas import CaseStatus
@@ -57,6 +58,7 @@ def rate(session: Session, case: SupportCase, rating: str, now: datetime) -> Non
     if not case.reply:
         raise FollowUpError("no_reply")
     case.rating, case.rated_at = rating, now
+    lifecycle.after_rating(case, rating, now)
     session.add(case)
 
 
@@ -69,6 +71,7 @@ def add_follow_up(session: Session, case: SupportCase, text: str, now: datetime)
     if sum(m.author == "member" for m in msgs) >= MAX_FOLLOW_UPS:
         raise FollowUpError("too_many_follow_ups")
     message = CaseMessage(case_id=case.id, author="member", text=redact(text)[:2000], created_at=now)
+    lifecycle.on_follow_up(case, message)
     case.status = CaseStatus.new
     case.awaiting_since = now
     case.updated_at = now

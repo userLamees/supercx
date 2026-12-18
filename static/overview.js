@@ -104,37 +104,28 @@ window.Overview = (function () {
       "ov.moreTeam": "الفريق",
       "ov.today": "أسئلة اليوم",
       "ov.todayHow": "رسائل المحادثة منذ بداية اليوم بتوقيت الرياض.",
-      "ov.s.good": "الوضع: كل شيء على المسار",
-      "ov.s.watch": "الوضع: يحتاج متابعة",
-      "ov.s.urgent": "الوضع: يحتاج تدخّلك الآن",
-      "ov.s.tasks": "المهام المفتوحة: {n}.",
-      "ov.s.noTasks": "لا مهام مفتوحة.",
-      "ov.s.answered": "المساعد أجاب {p} من أسئلة الفترة، والهدف {g}.",
-      "ov.s.noQuestions": "لا توجد محادثات في الفترة المختارة.",
-      "ov.tasks": "مهامك الآن",
-      "ov.tasksHow": "محسوبة الآن، بغض النظر عن الفترة. كل مهمة تختفي وحدها عندما تنتهي منها.",
-      "ov.task.reply": "رد على الطلبات المفتوحة ({n})",
-      "ov.task.overdue": "متأخرة: {n}",
-      "ov.task.replyGo": "فتح الطلبات",
-      "ov.task.approve": "اعتمد الإجابات التي يستخدمها المساعد ({n})",
-      "ov.task.approveGo": "مراجعة",
-      "ov.noTasks": "لا مهام الآن: كل الطلبات مردود عليها، والمحتوى معتمد.",
-      "ov.goals": "وين وصلنا؟",
-      "ov.goalsHow": "الفترة المختارة مقابل الهدف.",
-      "ov.goal.met": "حققنا الهدف ({g})",
-      "ov.goal.below": "دون الهدف ({g})",
-      "ov.goal.none": "لا توجد بيانات بعد (الهدف {g})",
-      "ov.goal.mark": "الهدف {g}",
-      "ov.goalsEmpty": "لا توجد بيانات في هذه الفترة لقياسها مقابل الأهداف.",
-      "ov.try30": "عرض آخر 30 يومًا",
-      "ov.g.answered": "المساعد أجاب",
-      "ov.g.onTime": "ردّينا في الموعد",
-      "ov.g.satisfaction": "رضا أصحاب الطلبات",
-      "ov.improve": "وش نحسّن؟",
+      "ov.improve": "أكثر الأسئلة بلا إجابة",
       "ov.improveHow": "أكثر الأسئلة التي لم يجد لها المساعد إجابة في الفترة. أضف لها إجابة في قاعدة المعرفة.",
       "ov.improveEmpty": "المساعد أجاب عن كل أسئلة الفترة.",
-      "ov.all": "كل الأرقام والرسوم",
-      "ov.allHow": "رحلة الأسئلة، الرسم اليومي، أحدث الطلبات، والمؤشرات التفصيلية.",
+      "ov.m.questions": "أسئلة الزوار",
+      "ov.m.answered": "حلّها المساعد",
+      "ov.m.onTime": "الرد في الموعد",
+      "ov.m.satisfaction": "رضا أصحاب الطلبات",
+      "ov.m.pick": "اختر مؤشرًا لعرضه في الرسم",
+      "ov.m.daily": "{name} يوميًا، آخر 14 يومًا",
+      "ov.m.questionsHow": "عدد رسائل المحادثة في كل يوم. تنتهي الأيام بآخر يوم في الفترة المختارة.",
+      "ov.m.answeredHow": "نسبة الرسائل التي أجاب عنها المساعد في كل يوم. الأيام بلا أسئلة تظهر فارغة.",
+      "ov.m.compare": "{name}: الفترة المختارة مقابل السابقة",
+      "ov.m.noDaily": "هذا المؤشر يُحسب للفترة كاملة، وليس له تفصيل يومي.",
+      "ov.m.now": "الفترة المختارة",
+      "ov.m.prev": "الفترة السابقة",
+      "ov.m.inPeriod": "أيام الفترة المختارة",
+      "ov.m.before": "أيام قبلها",
+      "ov.m.tip": "{date}: {v}",
+      "ov.m.colValue": "القيمة",
+      "ov.noQuestions": "لا توجد محادثات في الفترة المختارة.",
+      "ov.all": "كل المؤشرات",
+      "ov.allHow": "رحلة الأسئلة، والمؤشرات التفصيلية للمساعد والفريق، والتنبيه اليومي.",
     },
     en: {
       "ov.title": "Overview",
@@ -233,37 +224,28 @@ window.Overview = (function () {
       "ov.moreTeam": "Team",
       "ov.today": "Questions today",
       "ov.todayHow": "Chat messages since the start of today, Riyadh time.",
-      "ov.s.good": "Status: everything is on track",
-      "ov.s.watch": "Status: needs follow-up",
-      "ov.s.urgent": "Status: needs you now",
-      "ov.s.tasks": "Open tasks: {n}.",
-      "ov.s.noTasks": "No open tasks.",
-      "ov.s.answered": "The assistant answered {p} of the period's questions; the goal is {g}.",
-      "ov.s.noQuestions": "No conversations in the selected period.",
-      "ov.tasks": "Your tasks now",
-      "ov.tasksHow": "Counted now, whatever the period. Each task disappears once it's done.",
-      "ov.task.reply": "Reply to open requests ({n})",
-      "ov.task.overdue": "Overdue: {n}",
-      "ov.task.replyGo": "Open requests",
-      "ov.task.approve": "Approve answers the assistant uses ({n})",
-      "ov.task.approveGo": "Review",
-      "ov.noTasks": "No tasks right now: every request has a reply, and the content is approved.",
-      "ov.goals": "Where are we?",
-      "ov.goalsHow": "The selected period against the goal.",
-      "ov.goal.met": "Goal met ({g})",
-      "ov.goal.below": "Below the goal ({g})",
-      "ov.goal.none": "No data yet (goal {g})",
-      "ov.goal.mark": "Goal {g}",
-      "ov.goalsEmpty": "There's no data in this period to measure against the goals.",
-      "ov.try30": "Show the last 30 days",
-      "ov.g.answered": "The assistant answered",
-      "ov.g.onTime": "Replied on time",
-      "ov.g.satisfaction": "Requester satisfaction",
-      "ov.improve": "What to improve?",
+      "ov.improve": "Most frequent unanswered questions",
       "ov.improveHow": "The period's most frequent questions the assistant couldn't answer. Add an answer in the knowledge base.",
       "ov.improveEmpty": "The assistant answered every question in the period.",
-      "ov.all": "All numbers and charts",
-      "ov.allHow": "The questions' journey, the daily chart, the latest requests and the detailed measures.",
+      "ov.m.questions": "Visitor questions",
+      "ov.m.answered": "Resolved by the assistant",
+      "ov.m.onTime": "Replied on time",
+      "ov.m.satisfaction": "Requester satisfaction",
+      "ov.m.pick": "Choose a measure to chart",
+      "ov.m.daily": "{name} per day, last 14 days",
+      "ov.m.questionsHow": "Chat messages each day. The days end on the last day of the selected period.",
+      "ov.m.answeredHow": "The share of messages the assistant answered each day. Days without questions stay empty.",
+      "ov.m.compare": "{name}: the selected period against the previous one",
+      "ov.m.noDaily": "This measure is counted for the whole period; it has no daily breakdown.",
+      "ov.m.now": "Selected period",
+      "ov.m.prev": "Previous period",
+      "ov.m.inPeriod": "Days in the selected period",
+      "ov.m.before": "Days before it",
+      "ov.m.tip": "{date}: {v}",
+      "ov.m.colValue": "Value",
+      "ov.noQuestions": "No conversations in the selected period.",
+      "ov.all": "All measures",
+      "ov.allHow": "The questions' journey, the detailed assistant and team measures, and the daily alert.",
     },
   });
 
@@ -304,63 +286,99 @@ window.Overview = (function () {
     h("summary", { "aria-label": t("ov.how"), title: t("ov.how") }, ic("info", "icon-sm")),
     h("p", {}, text));
 
-  /* The goals the headline measures are read against (percent). Agreed with the association's team;
-     change them here. */
-  const GOALS = { answered: 75, on_time: 90, satisfaction: 80 };
-  const goalState = (m, g) => (m.value == null ? "none" : m.value >= g ? "met" : "below");
+  /* The measures at the top. Each one is a tab; the chart under them shows the one picked. Questions
+     and the assistant's share have a daily series; on-time and satisfaction are counted for the whole
+     period only, so their chart compares the period with the previous one instead. */
+  const METRICS = {
+    questions: { name: "ov.m.questions", icon: "messages-square", value: (o) => num(o.questions), daily: (d) => d.total, percent: false,
+      change: (o, p) => delta(o.questions, p.questions, { rate: false, better: "none", compact: true }),
+      how: "ov.m.questionsHow" },
+    answered: { name: "ov.m.answered", icon: "bot", value: (o) => pct(o.answered), daily: (d) => (d.total ? (100 * d.answered) / d.total : null),
+      percent: true, change: (o, p) => delta(o.answered, p.answered, { compact: true }), how: "ov.m.answeredHow" },
+    on_time: { name: "ov.m.onTime", icon: "clock", value: (o) => pct(o.on_time), field: "on_time",
+      change: (o, p) => delta(o.on_time, p.on_time, { compact: true }) },
+    satisfaction: { name: "ov.m.satisfaction", icon: "heart-handshake", value: (o) => pct(o.satisfaction), field: "satisfaction",
+      change: (o, p) => delta(o.satisfaction, p.satisfaction, { compact: true }) },
+  };
+  let metric = "questions";  // the picked tab, kept across refreshes
 
-  /* One sentence that says how things stand: urgent when a request is overdue, follow-up when there
-     is a task or a goal is missed, on track otherwise. */
-  function statusLine(o, taskCount) {
-    const missed = [["answered", o.answered], ["on_time", o.on_time], ["satisfaction", o.satisfaction]]
-      .some(([k, m]) => goalState(m, GOALS[k]) === "below");
-    const tone = o.overdue_cases ? "urgent" : taskCount || missed ? "watch" : "good";
-    const icon = { urgent: "circle-alert", watch: "circle-alert", good: "circle-check" }[tone];
-    const parts = [taskCount ? t("ov.s.tasks", { n: num(taskCount) }) : t("ov.s.noTasks"),
-      o.questions ? t("ov.s.answered", { p: pct(o.answered), g: share(GOALS.answered, 100) }) : t("ov.s.noQuestions")];
-    return h("div", { class: `ov-status ov-status-${tone}`, role: "status" },
-      ic(icon), h("div", {}, h("strong", {}, t(`ov.s.${tone}`)), h("p", {}, parts.join(" "))));
+  function metricTabs(o, onPick) {
+    const p = o.previous;
+    return h("div", { class: "ov-metrics", role: "tablist", "aria-label": t("ov.m.pick") },
+      ...Object.entries(METRICS).map(([key, m]) => {
+        const change = p ? m.change(o, p) : null;
+        return h("button", { class: "ov-metric", type: "button", role: "tab", id: `ov-tab-${key}`, style: `--m: var(--c-m-${key})`,
+          "aria-selected": String(key === metric), "aria-controls": "ov-chart", tabindex: key === metric ? "0" : "-1",
+          onclick: () => onPick(key),
+          onkeydown: (e) => {  // arrow keys move between the tabs, following the reading direction
+            const forward = document.documentElement.dir === "rtl" ? "ArrowLeft" : "ArrowRight";
+            const back = forward === "ArrowLeft" ? "ArrowRight" : "ArrowLeft";
+            if (e.key !== forward && e.key !== back) return;
+            e.preventDefault();
+            const keys = Object.keys(METRICS);
+            onPick(keys[(keys.indexOf(key) + (e.key === forward ? 1 : keys.length - 1)) % keys.length], true);
+          } },
+          h("span", { class: "ov-metric-name" }, h("span", { class: "ov-metric-icon" }, ic(m.icon, "icon-sm")), t(m.name)),
+          h("strong", { class: "ov-metric-value" }, m.value(o)),
+          change || h("span", { class: "delta delta-none", "aria-hidden": "true" }, "\u00a0"));  // nothing to compare: keep the height
+      }));
   }
 
-  /* What someone has to do now. Each line is a task; it goes away when the work is done. Overdue
-     requests are part of "reply to open requests", so they are not counted twice. */
-  function taskList(o, alerts, pending) {
-    const items = [];
-    const task = (tone, icon, label, tag, action, go) => items.push(h("li", { class: `ov-task ov-task-${tone}` },
-      h("span", { class: "ov-task-icon" }, ic(icon, "icon-sm")),
-      h("span", { class: "ov-task-label" }, label, tag ? h("span", { class: "tag tag-overdue" }, tag) : null),
-      h("button", { class: "btn btn-sm btn-secondary", type: "button", onclick: go }, action)));
-    if (o.open_cases) task(o.overdue_cases ? "danger" : "info", "inbox", t("ov.task.reply", { n: num(o.open_cases) }),
-      o.overdue_cases ? t("ov.task.overdue", { n: num(o.overdue_cases) }) : null, t("ov.task.replyGo"),
-      () => { location.hash = "#cases"; });  // counted now, whatever the period: no period filter
-    for (const a of alerts) {
-      const [actionKey, go] = ALERT_ACTION[a.kind] || [];
-      if (go) task("warn", "triangle-alert", t(`alert.${a.kind}`, { count: num(a.count), threshold: num(a.threshold) }), null, t(actionKey), go);
-    }
-    if (pending) task("warn", "badge-check", t("ov.task.approve", { n: num(pending) }), null, t("ov.task.approveGo"),
-      () => setHash("knowledge", { tab: "pending" }));
-    return {
-      count: items.length,
-      el: items.length ? h("ul", { class: "ov-tasks", role: "list" }, ...items)
-        : h("p", { class: "ov-allclear" }, ic("circle-check", "icon-sm"), h("span", {}, t("ov.noTasks"))),
-    };
+  /* Daily bars for the picked measure: days inside the period in the accent, days before it muted. */
+  function dailyChart(o, m) {
+    const vals = o.daily.map(m.daily);
+    const known = vals.filter((v) => v != null);
+    const max = m.percent ? 100 : Math.max(1, ...known);
+    const step = m.percent ? 50 : Math.max(1, Math.ceil(max / 4));
+    const top = m.percent ? 100 : step * Math.ceil(max / step);
+    const fmt = (v) => (v == null ? "—" : m.percent ? share(v, 100) : num(v));
+    const empty = o.daily.every((d) => d.total === 0);
+    const cols = o.daily.map((d, i) => {
+      const v = vals[i];
+      const tip = t("ov.m.tip", { date: dayLabel(d.date, { day: "numeric", month: "long" }), v: fmt(v) });
+      return h("div", { class: "bar-col", tabindex: "0", role: "img", "aria-label": tip },
+        h("div", { class: "bar-pair" },
+          h("span", { class: `bar ${d.date >= o.date_from ? "bar-now" : "bar-before"}`, style: `height:${v == null ? 0 : (100 * v) / top}%` })),
+        h("span", { class: "bar-label" }, dayLabel(d.date, { day: "numeric" })),
+        h("span", { class: "bar-tip", role: "presentation" }, tip));
+    });
+    const plot = h("div", { class: "chart", "data-empty": empty ? "true" : null },
+      h("div", { class: "chart-grid", "aria-hidden": "true" },
+        ...[top, top / 2, 0].map((v) => h("span", {}, h("em", {}, m.percent ? share(v, 100) : num(Math.round(v)))))),
+      h("div", { class: "chart-bars" }, ...cols),
+      empty ? h("p", { class: "chart-empty" }, t("ov.chartEmpty")) : null);
+    const table = h("table", { class: "data-table chart-table", hidden: true },
+      h("thead", {}, h("tr", {}, h("th", { scope: "col" }, t("ov.colDay")), h("th", { scope: "col" }, t("ov.m.colValue")))),
+      h("tbody", {}, ...o.daily.map((d, i) => h("tr", {},
+        h("td", { class: "q" }, dayLabel(d.date, { day: "numeric", month: "long" })),
+        h("td", { "data-label": t("ov.m.colValue") }, fmt(vals[i]))))));
+    const toggle = h("button", { class: "btn btn-sm btn-text", type: "button" }, ic("table", "icon-sm"), t("ov.showTable"));
+    toggle.addEventListener("click", () => {
+      const showTable = table.hidden;
+      table.hidden = !showTable; plot.hidden = showTable;
+      toggle.replaceChildren(ic(showTable ? "chart-column" : "table", "icon-sm"), t(showTable ? "ov.showChart" : "ov.showTable"));
+      I18N.icons();
+    });
+    return [h("div", { class: "panel-head" },
+        h("div", {}, h("h3", {}, t("ov.m.daily", { name: t(m.name) })), h("p", { class: "panel-how" }, t(m.how))),
+        toggle),
+      h("div", { class: "legend" },
+        h("span", {}, h("i", { class: "swatch bar-now" }), t("ov.m.inPeriod")),
+        h("span", {}, h("i", { class: "swatch bar-before" }), t("ov.m.before"))),
+      plot, table];
   }
 
-  /* A headline measure against its goal: value, a bar with the goal marked, met or not (in words and
-     an icon, not colour alone), the change from the previous period, and how it's counted. */
-  function goal(label, m, g, before, howText) {
-    const state = goalState(m, g);
-    const text = t(`ov.goal.${state}`, { g: share(g, 100) });
-    return h("article", { class: `ov-goal ov-goal-${state}` },
-      h("div", { class: "ov-tile-head" }, h("h4", { class: "kpi-label" }, label), how(howText)),
-      h("strong", { class: "ov-tile-value" }, pct(m)),
-      h("div", { class: "ov-goalbar", role: "img", "aria-label": `${label}: ${pct(m)}. ${text}` },
-        h("span", { class: "ov-goalbar-fill", style: `width:${m.value == null ? 0 : Math.min(100, m.value)}%` }),
-        h("span", { class: "ov-goalbar-mark", style: `inset-inline-start:${g}%`, title: t("ov.goal.mark", { g: share(g, 100) }) })),
-      h("span", { class: "ov-goal-state" }, ic(state === "met" ? "circle-check" : state === "below" ? "arrow-down-right" : "minus", "icon-sm"), text),
-      h("span", { class: "caption ov-goal-foot" },
-        m.denominator ? ratio(m) : null,
-        before && comparable(m, before) ? delta(m, before, { compact: true }) : null));
+  /* For a measure without a daily series: this period against the previous one, with the counts. */
+  function compareChart(o, m) {
+    const now = o[m.field], before = o.previous?.[m.field];
+    const line = (label, x, cls) => h("li", { class: "ov-cmp" },
+      h("span", { class: "ov-cmp-label" }, label),
+      h("span", { class: "ov-cmp-track" }, h("span", { class: `ov-cmp-bar ${cls}`, style: `width:${x?.value == null ? 0 : Math.min(100, x.value)}%` })),
+      h("strong", { class: "ov-cmp-value" }, x ? pct(x) : "—"),
+      h("span", { class: "caption" }, x?.denominator ? ratio(x) : t("ov.noData")));
+    return [h("div", { class: "panel-head" },
+        h("div", {}, h("h3", {}, t("ov.m.compare", { name: t(m.name) })), h("p", { class: "panel-how" }, t("ov.m.noDaily")))),
+      h("ul", { class: "ov-cmps", role: "list" }, line(t("ov.m.now"), now, "bar-now"), line(t("ov.m.prev"), before, "bar-before"))];
   }
 
   /* The questions' journey: how the period's questions split, then what happened to the requests. */
@@ -403,51 +421,6 @@ window.Overview = (function () {
   }
 
   /* Grouped bars: total vs passed to support, one axis, hover/focus tooltip, table view. */
-  function chart(daily) {
-    const max = Math.max(1, ...daily.map((d) => d.total));
-    const step = Math.max(1, Math.ceil(max / 4));
-    const top = step * Math.ceil(max / step);
-    const empty = daily.every((d) => d.total === 0);
-    const cols = daily.map((d) => {
-      const full = dayLabel(d.date, { day: "numeric", month: "long" });
-      const tip = t("ov.tip", { date: full, total: num(d.total), res: num(d.answered), esc: num(d.escalated) });
-      return h("div", { class: "bar-col", tabindex: "0", role: "img", "aria-label": tip },
-        h("div", { class: "bar-pair" },
-          h("span", { class: "bar bar-total", style: `height:${(100 * d.total) / top}%` }),
-          h("span", { class: "bar bar-resolved", style: `height:${(100 * d.answered) / top}%` })),
-        h("span", { class: "bar-label" }, dayLabel(d.date, { day: "numeric" })),
-        h("span", { class: "bar-tip", role: "presentation" }, tip));
-    });
-    const plot = h("div", { class: "chart", "data-empty": empty ? "true" : null },
-      h("div", { class: "chart-grid", "aria-hidden": "true" },
-        ...[top, top / 2, 0].map((v) => h("span", {}, h("em", {}, num(Math.round(v)))))),
-      h("div", { class: "chart-bars" }, ...cols),
-      empty ? h("p", { class: "chart-empty" }, t("ov.chartEmpty")) : null);
-    const table = h("table", { class: "data-table chart-table", hidden: true },
-      h("thead", {}, h("tr", {}, h("th", { scope: "col" }, t("ov.colDay")), h("th", { scope: "col" }, t("ov.total")),
-        h("th", { scope: "col" }, t("ov.resolvedSeries")), h("th", { scope: "col" }, t("ov.escalatedSeries")))),
-      h("tbody", {}, ...daily.map((d) => h("tr", {},
-        h("td", { class: "q" }, dayLabel(d.date, { day: "numeric", month: "long" })),
-        h("td", { "data-label": t("ov.total") }, num(d.total)),
-        h("td", { "data-label": t("ov.resolvedSeries") }, num(d.answered)),
-        h("td", { "data-label": t("ov.escalatedSeries") }, num(d.escalated))))));
-    const toggle = h("button", { class: "btn btn-sm btn-text", type: "button" }, ic("table", "icon-sm"), t("ov.showTable"));
-    toggle.addEventListener("click", () => {
-      const showTable = table.hidden;
-      table.hidden = !showTable; plot.hidden = showTable;
-      toggle.replaceChildren(ic(showTable ? "chart-column" : "table", "icon-sm"), t(showTable ? "ov.showChart" : "ov.showTable"));
-      I18N.icons();
-    });
-    return h("section", { class: "panel" },
-      h("div", { class: "panel-head" },
-        h("div", {}, h("h3", {}, t("ov.chartTitle")), h("p", { class: "panel-how" }, t("ov.chartHow"))),
-        toggle),
-      h("div", { class: "legend" },
-        h("span", {}, h("i", { class: "swatch swatch-total" }), t("ov.total")),
-        h("span", {}, h("i", { class: "swatch swatch-resolved" }), t("ov.resolvedSeries"))),
-      plot, table);
-  }
-
   function listPanel(title, howText, items, emptyText, link) {
     return h("section", { class: "panel" },
       h("div", { class: "panel-head" },
@@ -495,11 +468,11 @@ window.Overview = (function () {
   }
 
   let lastQuery = "";
-  let allOpen = false;  // "All numbers and charts" stays open across refreshes
+  let allOpen = false;  // "All measures" stays open across refreshes
   function render(o, query, d, alerts, pending) {
     const qs = query ? `?${query}` : "";
     const p = o.previous;
-    const top = o.top_unanswered.slice(0, 3).map((q) => h("li", {},
+    const top = o.top_unanswered.slice(0, 5).map((q) => h("li", {},
       h("div", { class: "ov-item" }, h("span", { dir: "auto" }, q.question),
         h("span", { class: "caption" }, `${t("ov.times", { n: I18N.count(q.count, "time") })} · ${relative(q.last_seen)}`)),
       h("button", { class: "btn btn-sm btn-secondary", type: "button", onclick: () => openPromote(q) }, t("ov.promote"))));
@@ -510,30 +483,43 @@ window.Overview = (function () {
           c.overdue ? h("span", { class: "tag tag-overdue" }, t("dash.overdue")) : null),
         h("span", { class: "caption" }, `${t(`status.${c.status}`)} · ${relative(c.created_at)}`)),
       h("button", { class: "btn btn-sm btn-secondary", type: "button", onclick: () => openCase(c.id) }, t("ov.details"))));
-
     const section = (id, title, sub, ...content) => h("section", { class: "ov-section", id, "aria-labelledby": `${id}-h` },
       h("div", { class: "ov-section-head" },
         h("h3", { class: "kpi-group", id: `${id}-h` }, title),
         sub ? h("p", { class: "panel-how" }, sub) : null),
       ...content);
-    const tasks = taskList(o, alerts, pending);
-    const noGoalData = [o.answered, o.on_time, o.satisfaction].every((m) => m.value == null);
-    const digest = digestPanel(d);
 
+    /* Rare, time-limited signals (a complaints spike, a question asked again and again) stay one line each. */
+    const notices = alerts.map((a) => {
+      const [actionKey, go] = ALERT_ACTION[a.kind] || [];
+      return go ? h("div", { class: "alert", role: "status" }, ic("triangle-alert"),
+        h("p", {}, t(`alert.${a.kind}`, { count: num(a.count), threshold: num(a.threshold) })),
+        h("button", { class: "btn btn-sm btn-text", type: "button", onclick: go }, t(actionKey))) : null;
+    }).filter(Boolean);
+
+    const chartPanel = h("section", { class: "panel ov-chart", id: "ov-chart", role: "tabpanel", "aria-labelledby": `ov-tab-${metric}` });
+    const tabsHolder = h("div", {});
+    const pick = (key, focus) => {
+      metric = key;
+      tabsHolder.replaceChildren(metricTabs(o, pick));
+      const m = METRICS[key];
+      chartPanel.setAttribute("aria-labelledby", `ov-tab-${key}`);
+      chartPanel.style.setProperty("--m", `var(--c-m-${key})`);  // the chart wears the picked measure's colour
+      chartPanel.replaceChildren(...(m.daily ? dailyChart(o, m) : compareChart(o, m)));
+      I18N.icons();
+      if (focus) $(`ov-tab-${key}`).focus();
+    };
+
+    const digest = digestPanel(d);
     const all = h("details", { class: "ov-all", open: allOpen, ontoggle: (e) => { allOpen = e.currentTarget.open; } },
       h("summary", {}, ic("chevron-down", "icon-sm ov-all-chev"),
         h("span", {}, h("strong", {}, t("ov.all")), h("span", { class: "caption" }, t("ov.allHow")))),
       h("div", { class: "ov-all-body" },
         section("ov-journey", t("ov.journey"), t("ov.journeyHow"), ...journey(o)),
-        section("ov-activity", t("ov.activity"), null,
-          chart(o.daily),
-          listPanel(t("ov.recentTitle"), t("ov.recentHow"), recent, t("ov.recentEmpty"), [`#cases${qs}`, t("ov.allCases")])),
         section("ov-more", t("ov.more"), null,
           h("div", { class: "ov-columns" },
             h("section", { class: "panel" }, h("h4", { class: "ov-more-title" }, t("ov.moreAssistant")),
               h("ul", { class: "ov-rows", role: "list" },
-                row(t("ov.periodQuestions"), num(o.questions), t("ov.periodQuestionsHow", { n: num(o.questions_today) }),
-                  p ? delta(o.questions, p.questions, { rate: false, better: "none", compact: true }) : null),
                 row(t("ov.today"), num(o.questions_today), t("ov.todayHow")),
                 row(t("ov.escalated"), pct(o.escalated), t("ov.escalatedHow", { a: num(o.escalated.numerator), b: num(o.escalated.denominator) }),
                   p ? delta(o.escalated, p.escalated, { better: "down", compact: true }) : null),
@@ -558,29 +544,20 @@ window.Overview = (function () {
                   p ? delta(o.rated_share, p.rated_share, { compact: true }) : null))))),
         digest));
 
-    const body = [
-      statusLine(o, tasks.count),
-      section("ov-tasks", t("ov.tasks"), t("ov.tasksHow"), tasks.el),
-      section("ov-goals", t("ov.goals"), t("ov.goalsHow"),
-        noGoalData
-          ? h("div", { class: "ov-empty" }, h("p", {}, t("ov.goalsEmpty")),
-              /period=30d/.test(query || "") ? null
-                : h("button", { class: "btn btn-sm btn-secondary", type: "button", onclick: () => { location.hash = "#overview?period=30d"; } }, t("ov.try30")))
-          : h("div", { class: "ov-goals" },
-              goal(t("ov.g.answered"), o.answered, GOALS.answered, p?.answered,
-                t("ov.answeredHow", { a: num(o.answered.numerator), b: num(o.answered.denominator) })),
-              goal(t("ov.g.onTime"), o.on_time, GOALS.on_time, p?.on_time,
-                t("ov.onTimeHow", { a: num(o.on_time.numerator), b: num(o.on_time.denominator) })),
-              goal(t("ov.g.satisfaction"), o.satisfaction, GOALS.satisfaction, p?.satisfaction,
-                t("ov.satisfactionHow", { a: num(o.satisfaction.numerator), b: num(o.satisfaction.denominator) })))),
-      section("ov-improve", t("ov.improve"), t("ov.improveHow"),
-        h("div", { class: "panel" },
-          top.length ? h("ol", { class: "ov-list" }, ...top) : h("p", { class: "empty-hint" }, t(o.questions ? "ov.improveEmpty" : "ov.s.noQuestions")),
-          h("a", { class: "btn btn-sm btn-text", href: "#knowledge" }, t("ov.allUnanswered")))),
-      all,
-    ];
-    $("overview-body").replaceChildren(...body);
-    I18N.icons();
+    $("overview-body").replaceChildren(
+      ...notices,
+      tabsHolder, chartPanel,
+      h("div", { class: "ov-columns ov-lists" },
+        listPanel(t("ov.improve"), t("ov.improveHow"), top, t(o.questions ? "ov.improveEmpty" : "ov.noQuestions"), ["#knowledge", t("ov.allUnanswered")]),
+        listPanel(t("ov.recentTitle"), t("ov.recentHow"), recent, t("ov.recentEmpty"), [`#cases${qs}`, t("ov.allCases")])),
+      all);
+    pick(metric);
+
+    // The sidebar shows the work to do: answers waiting for approval next to "Knowledge base".
+    document.querySelectorAll('[data-badge="knowledge"]').forEach((b) => {
+      b.hidden = !pending; b.textContent = num(pending);
+      b.setAttribute("aria-label", `${t("kn.tab.pending")}: ${num(pending)}`);
+    });
   }
 
   async function load(query) {

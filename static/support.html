@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/tokens.css?v=20">
-  <link rel="stylesheet" href="/static/styles.css?v=33">
+  <link rel="stylesheet" href="/static/tokens.css?v=21">
+  <link rel="stylesheet" href="/static/styles.css?v=36">
 </head>
 <body>
   <div class="dash">
@@ -114,9 +114,10 @@
         <div id="period-home"></div>
         <section class="period-bar" id="period-bar" hidden>
           <div class="period-main">
-            <label class="label" for="period" data-i18n="period.label">الفترة</label>
-            <span class="period-icon" aria-hidden="true"><i data-lucide="calendar-days"></i></span>
-            <select class="select" id="period">
+            <label class="sr-only" for="period" data-i18n="period.label">الفترة</label>
+            <span class="period-field">
+              <i data-lucide="calendar-days" class="icon icon-sm" aria-hidden="true"></i>
+              <select id="period">
               <option value="all" data-i18n="period.all">كل الفترات</option>
               <option value="today" data-i18n="period.today">اليوم</option>
               <option value="7d" data-i18n="period.7d">آخر 7 أيام</option>
@@ -124,10 +125,12 @@
               <option value="month" data-i18n="period.month">هذا الشهر</option>
               <option value="lastMonth" data-i18n="period.lastMonth">الشهر الماضي</option>
               <option value="custom" data-i18n="period.custom">مدة مخصصة</option>
-            </select>
-            <span class="caption" id="period-range" aria-live="polite"></span>
+              </select>
+            </span>
+            <button class="period-range" type="button" id="period-range" aria-live="polite" aria-haspopup="dialog" aria-expanded="false" aria-controls="period-custom"></button>
           </div>
-          <form class="period-custom" id="period-custom" hidden novalidate>
+          <form class="period-custom" id="period-custom" role="dialog" aria-labelledby="period-custom-title" hidden novalidate>
+            <p class="period-custom-title" id="period-custom-title" data-i18n="period.custom">مدة مخصصة</p>
             <div class="field">
               <label class="label" for="period-from" data-i18n="period.from">من</label>
               <input class="input" type="date" id="period-from" dir="ltr">
@@ -136,8 +139,11 @@
               <label class="label" for="period-to" data-i18n="period.to">إلى</label>
               <input class="input" type="date" id="period-to" dir="ltr">
             </div>
-            <button class="btn btn-sm btn-primary" type="submit" data-i18n="period.apply">تطبيق</button>
             <p class="form-error" id="period-error" role="alert" hidden></p>
+            <div class="period-actions">
+              <button class="btn btn-sm btn-text" type="button" id="period-cancel" data-i18n="modal.cancel">إلغاء</button>
+              <button class="btn btn-sm btn-primary" type="submit" data-i18n="period.apply">تطبيق</button>
+            </div>
           </form>
         </section>
 
@@ -460,8 +466,8 @@
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="/static/brand.js?v=19"></script>
   <script src="/static/i18n.js?v=20"></script>
-  <script src="/static/overview.js?v=29"></script>
-  <script src="/static/support.js?v=31"></script>
+  <script src="/static/overview.js?v=32"></script>
+  <script src="/static/support.js?v=33"></script>
   <script src="/static/knowledge.js?v=1"></script>
 </body>
 </html>

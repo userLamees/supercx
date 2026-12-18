@@ -810,8 +810,9 @@ function syncPeriodBar(view) {
   const p = currentPeriod(view);
   $("period").querySelector('option[value="all"]').hidden = RANGE_VIEWS.includes(view);
   $("period").value = p.kind;
-  $("period-custom").hidden = p.kind !== "custom";
-  if (p.kind === "custom") { $("period-from").value = p.from || ""; $("period-to").value = p.to || ""; }
+  closePeriodCustom(false);
+  bar.dataset.kind = p.kind;
+  bar.dataset.view = view;
   $("period-range").textContent = !p.from ? t("period.allRange")
     : p.from === p.to ? shortDay(p.from) : t("period.range", { from: shortDay(p.from), to: shortDay(p.to) });
   $("period").title = $("period-range").textContent;  // the dates, when the text is hidden in a toolbar
@@ -821,17 +822,29 @@ function syncPeriodBar(view) {
     a.setAttribute("href", `#${a.dataset.view}${qs && PERIOD_VIEWS.includes(a.dataset.view) ? `?${qs}` : ""}`);
   });
 }
+function openPeriodCustom() {
+  const p = currentPeriod();
+  $("period-error").hidden = true;
+  $("period-from").value = p.from || shiftDay(riyadhToday(), -13);
+  $("period-to").value = p.to || riyadhToday();
+  $("period-custom").hidden = false;
+  $("period-range").setAttribute("aria-expanded", "true");
+  $("period-from").focus();
+}
+function closePeriodCustom(restore = true) {
+  if ($("period-custom").hidden) return;
+  $("period-custom").hidden = true;
+  $("period-range").setAttribute("aria-expanded", "false");
+  if (restore) { $("period").value = currentPeriod().kind; $("period").focus(); }
+}
+$("period-range").addEventListener("click", () => ($("period-custom").hidden ? openPeriodCustom() : closePeriodCustom()));
+$("period-cancel").addEventListener("click", () => closePeriodCustom());
+$("period-custom").addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); closePeriodCustom(); } });
+document.addEventListener("click", (e) => { if (!$("period-bar").contains(e.target)) closePeriodCustom(); });
 $("period").addEventListener("change", () => {
   const kind = $("period").value;
   $("period-error").hidden = true;
-  if (kind === "custom") {
-    $("period-custom").hidden = false;
-    const p = currentPeriod();
-    $("period-from").value = p.from || shiftDay(riyadhToday(), -13);
-    $("period-to").value = p.to || riyadhToday();
-    $("period-from").focus();
-    return;
-  }
+  if (kind === "custom") { openPeriodCustom(); return; }
   const params = new URLSearchParams(hashParams());
   params.delete("from"); params.delete("to");
   if (kind === "all") params.delete("period"); else params.set("period", kind);

@@ -16,6 +16,11 @@
   --c-chart-resolved: #1E7A4D;  /* answered by the assistant */
   --c-chart-escalated: #D06A9A; /* passed to the team */
   --c-chart-other: #D9D6E0;     /* everything else: context grey, always labelled */
+  /* One colour per overview measure (validated together; each card also has its name and icon). */
+  --c-m-questions: #5252B0;
+  --c-m-answered: #1E7A4D;
+  --c-m-on_time: #B7791F;
+  --c-m-satisfaction: #D06A9A;
   --c-gold: #E7D9BE;        /* warm detail: the "Most popular" badge (ink text 11.2:1) */
   --c-ink: #23224E;
 

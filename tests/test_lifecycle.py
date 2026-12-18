@@ -142,7 +142,7 @@ def test_team_indicators(client):
     set_status(client, late["id"], "closed")
 
     o = client.get("/api/overview", headers=STAFF).json()
-    assert o["closed"] == 2 and o["closed_by"] == {"helpful": 1, "auto": 0, "staff": 1, "legacy": 0}
+    assert o["closed"] == 2 and o["closed_by"] == {"helpful": 1, "auto": 0, "staff": 1, "legacy": 0, "self_service": 0}
     assert o["first_contact_resolution"] == {"value": 50.0, "numerator": 1, "denominator": 2}
     assert o["reopened"] == {"value": 33.3, "numerator": 1, "denominator": 3}
     assert o["on_time"]["denominator"] == 4 and o["on_time"]["numerator"] == 3

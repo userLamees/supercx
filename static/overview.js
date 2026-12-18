@@ -62,6 +62,7 @@ window.Overview = (function () {
       "ov.closed": "أُغلقت في الفترة",
       "ov.closedHow": "أفادني: {helpful} · تلقائيًا: {auto} · الفريق: {staff}",
       "ov.closedLegacy": " · سابقة: {n}",
+      "ov.closedSelf": " · وجد إجابته وهو ينتظر: {n}",
       "ov.firstReply": "متوسط وقت أول رد",
       "ov.firstReplyHow": "من وصول الطلب إلى أول رد من الفريق، للطلبات التي رُدّ عليها في الفترة. الأقل أفضل.",
       "ov.hours": "{n} ساعة",
@@ -182,6 +183,7 @@ window.Overview = (function () {
       "ov.closed": "Closed in the period",
       "ov.closedHow": "Helpful: {helpful} · Automatically: {auto} · Team: {staff}",
       "ov.closedLegacy": " · Earlier: {n}",
+      "ov.closedSelf": " · Found the answer while waiting: {n}",
       "ov.firstReply": "Average time to first reply",
       "ov.firstReplyHow": "From the request arriving to the team's first reply, for requests first answered in the period. Lower is better.",
       "ov.hours": "{n} h",
@@ -464,6 +466,7 @@ window.Overview = (function () {
   function closedHow(o) {
     const by = o.closed_by || {};
     return t("ov.closedHow", { helpful: num(by.helpful || 0), auto: num(by.auto || 0), staff: num(by.staff || 0) }) +
+      (by.self_service ? t("ov.closedSelf", { n: num(by.self_service) }) : "") +
       (by.legacy ? t("ov.closedLegacy", { n: num(by.legacy) }) : "");
   }
 

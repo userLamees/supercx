@@ -7,6 +7,7 @@ os.environ["DATABASE_URL"] = "sqlite:///./test_supercx.db"
 os.environ["MEMBERSHIP_API_URL"] = "http://127.0.0.1:9/unreachable"
 os.environ["SUPPORT_TOKEN"] = "test-token"
 os.environ["ALLOW_SUPPORT_TOKEN"] = "true"  # the suite drives the API with the admin key; off in real use
+os.environ["FOLLOW_UP_EMAILS"] = "false"  # tests that need the received/late emails turn them on
 os.environ["OPENAI_API_KEY"] = ""
 # Real staff accounts from Replit Secrets must not leak into tests: each test that needs an
 # admin creates its own. (With them set, 5 staff-account tests found an extra admin.)

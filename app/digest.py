@@ -7,6 +7,9 @@
   never send it twice. A failed send is tried again on the next check, up to MAX_ATTEMPTS.
 - The email holds case numbers, types and dates only: no request text and no contact details.
   The team opens the requests in the staff dashboard.
+- It also lists the requests due within one business day ("due soon"), so the team can answer
+  them before they are late (followup.py). It is sent when either list has something.
+- build() also makes the admins' escalation email (followup.escalate_once).
 - Demo requests (app.seed_demo) are left out. Staff can also send it now from the dashboard.
 """
 import asyncio
@@ -30,6 +33,7 @@ log = logging.getLogger(__name__)
 MAX_ATTEMPTS = 3
 CHECK_EVERY = timedelta(minutes=10)
 LIST_LIMIT = 30                       # cases listed in the email; the rest are counted
+ESCALATION = "escalation-"            # StaffDigest keys of the admins' escalation email
 
 
 def _now() -> datetime:
@@ -68,10 +72,35 @@ def _business_days_late(since: datetime, now: datetime) -> int:
     return max(late, 1)
 
 
-def build(found: list[SupportCase], now: datetime) -> tuple[str, str, str]:
-    """(subject, plain text, html)."""
+def _soon_parts(soon: list[SupportCase]) -> tuple[list[str], str]:
+    """The "due soon" section: (text lines, html)."""
+    if not soon:
+        return [], ""
+    refs = [case_reference(c.id) for c in soon[:LIST_LIMIT]]
+    more = len(soon) - len(refs)
+    tail = f" و{more} أخرى" if more > 0 else ""
+    text = ["", f"تستحق خلال يوم عمل ({len(soon)}): ردّوا عليها قبل أن تتأخر:", "- " + "، ".join(refs) + tail]
+    html = (f'<h2 style="margin:28px 0 8px;color:{INK};font-size:17px">تستحق خلال يوم عمل: {len(soon)}</h2>'
+            f'<p style="margin:0;color:{SLATE};font-size:14px;line-height:1.9">ردّوا عليها قبل أن تتأخر: '
+            f'<span dir="ltr">{escape("، ".join(refs))}</span>{escape(tail)}</p>')
+    return text, html
+
+
+def build(found: list[SupportCase], now: datetime, soon: Optional[list[SupportCase]] = None,
+          escalation: bool = False) -> tuple[str, str, str]:
+    """(subject, plain text, html). `escalation`: the admins' email about requests late for days."""
     n = len(found)
-    subject = f"طلبات متأخرة عن موعد الرد: {n}"
+    soon = soon or []
+    if escalation:
+        subject = f"تصعيد: طلبات متأخرة منذ {config.ESCALATE_AFTER_DAYS} أيام عمل أو أكثر: {n}"
+        heading = f"{n} طلبات متأخرة تحتاج تدخلك"
+        lead = f"تجاوزت موعد الرد بـ{config.ESCALATE_AFTER_DAYS} أيام عمل أو أكثر ولم يرد عليها أحد. الأقدم أولًا."
+    elif n:
+        subject = f"طلبات متأخرة عن موعد الرد: {n}"
+        heading, lead = f"{n} طلبات تجاوزت موعد الرد", "لم يرد عليها أحد بعد. الأقدم أولًا."
+    else:
+        subject = f"طلبات تستحق الرد خلال يوم عمل: {len(soon)}"
+        heading, lead = "لا طلبات متأخرة اليوم", "لكن هذه الطلبات تستحق الرد خلال يوم عمل."
     link = f"{config.PUBLIC_BASE_URL}/support#cases" if config.PUBLIC_BASE_URL else None
     rows = []
     for c in found[:LIST_LIMIT]:
@@ -82,10 +111,12 @@ def build(found: list[SupportCase], now: datetime) -> tuple[str, str, str]:
                      f"{_business_days_late(since, now)} يوم عمل", "متابعة" if c.awaiting_since else "طلب جديد"))
     more = n - len(rows)
 
-    text = [subject, "", "هذه الطلبات تجاوزت موعد الرد المتوقع ولم يرد عليها أحد بعد:", ""]
+    text = [subject, "", lead, ""]
     text += [f"- {ref} · {cat} · {kind} · منذ {since} · متأخر {late}" for ref, cat, since, late, kind in rows]
     if more > 0:
         text += [f"- و{more} طلبات أخرى"]
+    soon_text, soon_html = _soon_parts(soon)
+    text += soon_text
     if link:
         text += ["", f"افتح حالات الدعم في لوحة الموظف: {link}"]
     text += ["", "رسالة آلية يومية من مساعد جمعية تجربة العميل. لا تحتوي نص الطلبات ولا بيانات أصحابها."]
@@ -96,6 +127,9 @@ def build(found: list[SupportCase], now: datetime) -> tuple[str, str, str]:
         f'<tr><td style="{cell}" dir="ltr"><strong>{escape(ref)}</strong></td><td style="{cell}">{escape(cat)}</td>'
         f'<td style="{cell}">{escape(kind)}</td><td style="{cell}">{escape(since)}</td><td style="{cell}">{escape(late)}</td></tr>'
         for ref, cat, since, late, kind in rows)
+    table_html = (f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0">'
+                  f'<tr><th style="{head}">رقم الحالة</th><th style="{head}">النوع</th><th style="{head}">الحالة</th>'
+                  f'<th style="{head}">منذ</th><th style="{head}">التأخير</th></tr>{table}</table>') if rows else ""
     more_html = f'<p style="margin:12px 0 0;color:{SLATE};font-size:14px">و{more} طلبات أخرى في لوحة الموظف.</p>' if more > 0 else ""
     button = (f'<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0 4px"><tr>'
               f'<td style="background:{INDIGO};border-radius:8px"><a href="{escape(link)}" style="display:inline-block;'
@@ -110,12 +144,11 @@ def build(found: list[SupportCase], now: datetime) -> tuple[str, str, str]:
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px;background:#FFFFFF;border:1px solid {LINE};border-radius:14px;font-family:{FONT};text-align:right" dir="rtl">
 <tr><td style="padding:28px">
 <span style="color:{INDIGO};font-size:16px;font-weight:700">جمعية تجربة العميل</span>
-<h1 style="margin:12px 0 8px;color:{INK};font-size:22px;line-height:1.4">{n} طلبات تجاوزت موعد الرد</h1>
-<p style="margin:0 0 20px;color:{SLATE};font-size:15px;line-height:1.7">لم يرد عليها أحد بعد. الأقدم أولًا.</p>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-<tr><th style="{head}">رقم الحالة</th><th style="{head}">النوع</th><th style="{head}">الحالة</th><th style="{head}">منذ</th><th style="{head}">التأخير</th></tr>
-{table}</table>
+<h1 style="margin:12px 0 8px;color:{INK};font-size:22px;line-height:1.4">{escape(heading)}</h1>
+<p style="margin:0 0 20px;color:{SLATE};font-size:15px;line-height:1.7">{escape(lead)}</p>
+{table_html}
 {more_html}
+{soon_html}
 {button}
 <p style="margin:24px 0 0;color:{SLATE};font-size:13px;line-height:1.7">رسالة آلية يومية. لا تحتوي نص الطلبات ولا بيانات أصحابها.</p>
 </td></tr></table>
@@ -125,14 +158,16 @@ def build(found: list[SupportCase], now: datetime) -> tuple[str, str, str]:
 
 
 def _send(session: Session, row: StaffDigest, found: list[SupportCase], now: datetime) -> StaffDigest:
+    from .followup import due_soon
     to = recipient()
+    soon = due_soon(session, now)
     row.attempts += 1
     row.cases, row.recipient = len(found), masked(to)
-    if not found:
+    if not found and not soon:
         row.status, row.error = "nothing", None
     else:
         try:
-            subject, text, html = build(found, now)
+            subject, text, html = build(found, now, soon)
             mailer.send(to, subject, text, html)
             row.status, row.error = "sent", None
         except Exception as exc:  # noqa: BLE001 (recorded, never raised)
@@ -183,7 +218,8 @@ def send_now(session: Session, actor: Optional[str]) -> StaffDigest:
 
 
 def recent(session: Session, limit: int = 5) -> list[StaffDigest]:
-    return list(session.exec(select(StaffDigest).order_by(StaffDigest.created_at.desc()).limit(limit)))
+    return list(session.exec(select(StaffDigest).where(StaffDigest.key.not_like(f"{ESCALATION}%"))
+                             .order_by(StaffDigest.created_at.desc()).limit(limit)))
 
 
 def _auto_close() -> None:
@@ -206,3 +242,9 @@ async def loop() -> None:
             await asyncio.to_thread(_auto_close)
         except Exception:  # noqa: BLE001
             log.exception("auto-close check failed")
+        from . import followup
+        for check in (followup.send_late, followup.escalate_once):  # late emails, then the admins' escalation
+            try:
+                await asyncio.to_thread(check)
+            except Exception:  # noqa: BLE001
+                log.exception("%s failed", check.__name__)

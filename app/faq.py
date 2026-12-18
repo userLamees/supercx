@@ -59,7 +59,8 @@ def category_ids(session: Session) -> set[str]:
 
 def get_faq(session: Session) -> list[FaqCategory]:
     cats = session.exec(select(CategoryRow).order_by(CategoryRow.position)).all()
-    items = session.exec(select(ItemRow).order_by(ItemRow.created_at)).all()
+    items = session.exec(select(ItemRow).where(ItemRow.pending_review == False)  # noqa: E712
+                         .order_by(ItemRow.created_at)).all()
     return [FaqCategory(
         id=c.id, title=Localized(ar=c.title_ar, en=c.title_en),
         items=[FaqItem(id=i.id, question=_localized(i.question_ar, i.question_en),
@@ -96,7 +97,7 @@ def admin_items(session: Session, last_actions: dict) -> list[FaqItemAdmin]:
             id=r.id, category_id=r.category_id, question_ar=r.question_ar, question_en=r.question_en,
             answer_ar=r.answer_ar, answer_en=r.answer_en, source_title=r.source_title,
             source_title_en=r.source_title_en, source_url=r.source_url, checked_at=r.checked_at.isoformat(),
-            demo=r.demo, last_action=last.action if last else None, last_actor=last.actor if last else None,
+            demo=r.demo or r.pending_review, pending_review=r.pending_review, last_action=last.action if last else None, last_actor=last.actor if last else None,
             last_at=last.at.isoformat() if last else None))
     return out
 
@@ -107,6 +108,8 @@ def write_item(session: Session, payload: FaqItemWrite, item: ItemRow | None = N
                            checked_at=date.today())
     for name, value in payload.model_dump().items():
         setattr(item, name, value)
+    if not payload.demo:  # saved as approved from the editor ("save and approve"): reviewed
+        item.pending_review = False
     item.checked_at = date.today()
     session.add(item)
     return item
@@ -117,4 +120,5 @@ def question_text(item: ItemRow) -> str:
 
 
 def approved_count(session: Session) -> int:
-    return session.exec(select(func.count()).select_from(ItemRow).where(ItemRow.demo == False)).one()  # noqa: E712
+    return session.exec(select(func.count()).select_from(ItemRow).where(ItemRow.demo == False,  # noqa: E712
+                                                                        ItemRow.pending_review == False)).one()  # noqa: E712

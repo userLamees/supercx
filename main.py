@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session, func, select
 
-from app import audit, cases, config, digest, followups, lifecycle, mailer, notify, otp, overview, speech, staff as staff_accounts
+from app import audit, cases, config, digest, followup, followups, lifecycle, sheets, suggest, mailer, notify, otp, overview, speech, staff as staff_accounts
 from app.agent import run_agent
 from app.cases import case_reference
 from app.config import (ALERT_COMPLAINTS_PER_WEEK, HIGH_FREQUENCY_THRESHOLD,
@@ -27,6 +27,7 @@ from app.memberships import data_origin, get_tier, get_tiers
 from app.redact import normalize_key, redact
 from app.schemas import (StaffCreate, StaffLogin, StaffLoginOut, StaffOut, StaffPasswordChange,
                          StaffPasswordReset, StaffUpdate)
+from app.schemas import (TrackSuggestion, TrackSuggestions)
 from app.schemas import (Alert, AuditOut, CaseMessageOut, CaseSyncOut, DigestRun, DigestState, NotificationOut, CaseCategory, CaseStatus, ChatAction, ChatRequest,
                          ChatResponse, FaqCategory, FaqCreate, FaqItemAdmin, FaqItemWrite,
                          MembershipStatus, Overview, SpeechRequest, SupportCaseCreate, SupportCaseOut, SupportCaseReply,
@@ -379,9 +380,12 @@ def _create_case(payload: SupportCaseCreate, request: Request, background: Backg
             event.case_created = True
             session.add(event)
     sync = case_sync.queue(session, case, "case.created")  # on to the association's system
+    received = followup.on_created(session, case, str(request.base_url))  # "we received your request" email
     session.commit()
     if sync is not None:
         background.add_task(case_sync.deliver, sync.id)
+    if received is not None:
+        background.add_task(notify.deliver, received.id)
     # Visitors only get their own case number and tracking code, never other cases or member data.
     # The tracking code is returned this once; only its hash is stored.
     created = {"id": case.id, "status": case.status, "reference": case_reference(case.id),
@@ -466,6 +470,42 @@ def track_case(payload: TrackRequest, request: Request, session: Session = Depen
 
 def _follow_up_error(err: followups.FollowUpError) -> JSONResponse:
     return JSONResponse({"detail": {"code": err.code}}, status_code=status.HTTP_409_CONFLICT)
+
+
+WAITING = (CaseStatus.new, CaseStatus.in_progress)  # with the team, no reply yet (or a follow-up)
+
+
+@app.post("/api/track/suggestions", response_model=TrackSuggestions)
+def track_suggestions(payload: TrackRequest, request: Request, session: Session = Depends(get_session)):
+    """While a request waits for the team: approved answers close to its question (suggest.py).
+    Empty once the team has replied or the request is closed."""
+    case = tracked_case(payload, request, session)
+    if isinstance(case, JSONResponse):
+        return case
+    if case.status not in WAITING:
+        return TrackSuggestions()
+    found = suggest.for_question(session, case.question, case.language)
+    return TrackSuggestions(items=[TrackSuggestion(**vars(s)) for s in found])
+
+
+@app.post("/api/track/resolve", response_model=TrackResponse)
+def track_resolve(payload: TrackRequest, request: Request, background: BackgroundTasks,
+                  session: Session = Depends(get_session)):
+    """The visitor found their answer while waiting and closes the request ("self_service").
+    A later follow-up reopens it, as with any closed request."""
+    case = tracked_case(payload, request, session)
+    if isinstance(case, JSONResponse):
+        return case
+    if case.status not in WAITING:
+        return JSONResponse({"detail": {"code": "not_waiting"}}, status_code=status.HTTP_409_CONFLICT)
+    lifecycle.close(case, "self_service", _now())
+    session.add(case)
+    sync = case_sync.queue(session, case, "case.status")  # closed by the visitor
+    session.commit()
+    if sync is not None:
+        background.add_task(case_sync.deliver, sync.id)
+    session.refresh(case)
+    return track_out(case, session)
 
 
 @app.post("/api/track/rate", response_model=TrackResponse)
@@ -801,14 +841,71 @@ def staff_approve_faq(item_id: str, actor: str = Depends(audit.staff_name),
     item = session.get(FaqItemRow, item_id)
     if item is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "FAQ item not found")
-    if item.demo:
-        item.demo = False
+    if item.demo or item.pending_review:  # initial content, or imported from Excel and waiting for review
+        item.demo = item.pending_review = False
         item.checked_at = datetime.now(timezone.utc).date()
         session.add(item)
         audit.log(session, actor, "faq.approve", "faq", item.id, question_text(item))
         session.commit()
         refresh_index()
     return {"id": item.id, "approved": True}
+
+
+# ---------- Excel: export workbook, knowledge template and import (app/sheets.py) ----------
+def _xlsx(data: bytes, name: str) -> Response:
+    stamp = datetime.now(cases.RIYADH).strftime("%Y-%m-%d")
+    return Response(data, media_type=sheets.XLSX,
+                    headers={"Content-Disposition": f'attachment; filename="supercx-{name}-{stamp}.xlsx"'})
+
+
+@app.get("/api/staff/export.xlsx", dependencies=[Depends(require_support_token)])
+def export_xlsx(lang: Literal["ar", "en"] = "ar", contact: bool = False, p: overview.Period = Depends(overview.period),
+                actor: str = Depends(audit.staff_name), session: Session = Depends(get_session)) -> Response:
+    """One workbook: summary, requests, unanswered questions and the knowledge base. Contact
+    details only with contact=true (logged)."""
+    data = sheets.export_workbook(session, lang, p.first, p.last, p.where(SupportCase.created_at),
+                                  p.where(UnansweredQuestion.last_seen), include_contact=contact)
+    audit.log(session, actor, "export.workbook", summary="with contact" if contact else "")
+    session.commit()
+    return _xlsx(data, "report")
+
+
+@app.get("/api/staff/faq-items/template.xlsx", dependencies=[Depends(require_support_token)])
+def knowledge_template(lang: Literal["ar", "en"] = "ar", session: Session = Depends(get_session)) -> Response:
+    return _xlsx(sheets.template_workbook(session, lang), "knowledge-template")
+
+
+def _preview_out(preview: "sheets.Preview") -> dict:
+    return {"counts": preview.counts(),
+            "rows": [{"row": r.number, "action": r.action, "issues": r.issues, "fixes": r.fixes,
+                      "question": (r.values.get("question_ar") or r.values.get("question_en") or "")[:200],
+                      "existing": r.existing}
+                     for r in preview.rows][:sheets.MAX_ROWS]}
+
+
+@app.post("/api/staff/faq-items/import", dependencies=[Depends(require_support_token)])
+async def import_knowledge(request: Request, apply: bool = False, actor: str = Depends(audit.staff_name)):
+    """The knowledge sheet (template or export), sent as the raw file. Without apply: the cleaned
+    preview, nothing saved. With apply: the same reading, then new rows saved waiting for review and
+    rows with an ID updated."""
+    data = await request.body()
+    with Session(engine) as session:
+        try:
+            preview = sheets.read_import(session, data)
+        except sheets.ImportError_ as err:
+            return JSONResponse({"detail": {"code": err.code}}, status_code=status.HTTP_422_UNPROCESSABLE_CONTENT)
+        out = _preview_out(preview)
+        if not apply:
+            return out
+        created, updated = sheets.apply_import(session, preview)
+        for item in created:
+            audit.log(session, actor, "faq.import", "faq", item.id, question_text(item))
+        for item in updated:
+            audit.log(session, actor, "faq.update", "faq", item.id, question_text(item))
+        session.commit()
+    if created or updated:
+        refresh_index()
+    return {**out, "saved": {"created": len(created), "updated": len(updated)}}
 
 
 @app.delete("/api/staff/faq-items/{item_id}", status_code=status.HTTP_204_NO_CONTENT,

@@ -5,6 +5,8 @@ new → in_progress → replied → closed. A request closes in one of three way
   goes back to "replied" (it was never really solved).
 - "auto": AUTO_CLOSE_DAYS after the latest reply with no word from the visitor.
 - "staff": a staff member closed it.
+- "self_service": while waiting, the visitor found their answer among the suggested approved
+  answers (suggest.py) and closed it themselves.
 ("legacy": closed before the reason was recorded.)
 
 A closed request is not a dead end: a follow-up from the visitor reopens it as "new", and the
@@ -20,7 +22,7 @@ from . import config
 from .db import CaseMessage, SupportCase
 from .schemas import CaseStatus
 
-REASONS = ("helpful", "auto", "staff", "legacy")
+REASONS = ("helpful", "auto", "staff", "legacy", "self_service")
 
 
 def _aware(dt: Optional[datetime]) -> Optional[datetime]:

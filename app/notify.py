@@ -1,4 +1,6 @@
-"""Tell the visitor that the team replied to their case, by email (Brevo API or SMTP, see mailer.py).
+"""Tell the visitor about their case by email (Brevo API or SMTP, see mailer.py): the team replied
+(case.reply), the request was received (case.received), or the reply is late (case.late, see
+followup.py).
 
 - The message goes to the email address the visitor gave with consent. Any other contact
   (an older case with a phone number) is skipped and shown to staff as "unsupported".
@@ -80,17 +82,26 @@ SENDERS = {"email": send_email}
 
 
 # ---------- queue and deliver ----------
+EMAIL_KIND = {"case.reply": "reply", "case.reply_update": "reply", "case.received": "received", "case.late": "late"}
+
+
 def queue_reply(session: Session, case: SupportCase, base_url: str, update: bool = False) -> Optional[Notification]:
     """Adds a Notification for a reply (not committed). Returns None when notifications are off."""
     if not config.NOTIFY_ON_REPLY:
         return None
+    return queue(session, case, base_url, "case.reply_update" if update else "case.reply")
+
+
+def queue(session: Session, case: SupportCase, base_url: str, kind: str) -> Notification:
+    """Adds a Notification of any kind (not committed)."""
     channel, to = route(case.contact)
     ref = case_reference(case.id)
     link = status_link(base_url, ref)
-    note = Notification(case_id=case.id, kind="case.reply_update" if update else "case.reply",
+    email_kind = EMAIL_KIND[kind]
+    note = Notification(case_id=case.id, kind=kind,
                         channel=channel, recipient=mask(channel, to),
-                        subject=reply_email.subject(case.language, ref) if channel == "email" else "",
-                        body=reply_email.plain_text(case.language, ref, link),
+                        subject=reply_email.subject(case.language, ref, email_kind) if channel == "email" else "",
+                        body=reply_email.plain_text(case.language, ref, link, email_kind),
                         link=link,
                         demo=channel != "none" and not provider_ready(channel))
     if channel == "none":
@@ -120,8 +131,9 @@ def deliver(notification_id: str) -> None:
                 link = keyed_link(note.link, key)
                 ref = case_reference(case.id)
                 note.link_hash = cases.hash_code(key)
-                SENDERS["email"](to, note.subject, reply_email.plain_text(case.language, ref, link),
-                                 reply_email.html(case.language, ref, link))
+                email_kind = EMAIL_KIND.get(note.kind, "reply")
+                SENDERS["email"](to, note.subject, reply_email.plain_text(case.language, ref, link, email_kind),
+                                 reply_email.html(case.language, ref, link, email_kind))
                 note.status, note.demo, note.error, note.sent_at = "sent", False, None, _now()
             except Exception as exc:  # noqa: BLE001 (any provider error is recorded, never raised)
                 log.warning("notification %s failed: %s", note.id, type(exc).__name__)

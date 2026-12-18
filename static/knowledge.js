@@ -16,7 +16,8 @@ window.Knowledge = (function () {
       "kn.tab.review": "تحتاج مراجعة",
       "kn.tab.incomplete": "ناقصة الترجمة",
       "kn.help.new": "أسئلة سألها الزوار ولم يجد لها {assistant} إجابة. الصياغات المتشابهة مجمّعة معًا، والأولوية محسوبة من عدد مرات السؤال وحداثته.",
-      "kn.help.pending": "محتوى أولي لم تعتمده الجمعية بعد. {assistant} يستخدمه في إجاباته الآن، فراجعه ثم اعتمده أو عدّله.",
+      "kn.help.pending": "محتوى أولي لم تعتمده الجمعية بعد ويستخدمه {assistant} الآن، وأسئلة مستوردة من Excel لا يجيب منها حتى تعتمدها. راجعها ثم اعتمدها أو عدّلها.",
+      "kn.status.imported": "مستورد: لا يُستخدم بعد",
       "kn.help.published": "إجابات معتمدة يجيب منها {assistant} وتظهر في صفحة الأسئلة الشائعة.",
       "kn.help.review": "إجابات لم يُتحقق منها منذ أكثر من 6 أشهر. افتحها وتأكد أنها ما زالت صحيحة؛ الحفظ يسجّل تاريخ تحقق جديدًا.",
       "kn.help.incomplete": "إجابات مكتوبة بلغة واحدة: من يتصفح باللغة الأخرى يرى النص بلغته الأصلية.",
@@ -178,7 +179,8 @@ window.Knowledge = (function () {
       "kn.tab.review": "Needs review",
       "kn.tab.incomplete": "Missing translation",
       "kn.help.new": "Questions visitors asked that {assistant} couldn't answer. Similar wordings are grouped, and priority comes from how often and how recently each was asked.",
-      "kn.help.pending": "Initial content the association hasn't approved yet. {assistant} already uses it in answers, so review it, then approve or edit it.",
+      "kn.help.pending": "Initial content the association hasn't approved yet, which {assistant} already uses, and questions imported from Excel, which it doesn't use until you approve them. Review them, then approve or edit them.",
+      "kn.status.imported": "Imported: not used yet",
       "kn.help.published": "Approved answers that {assistant} answers from and that appear on the FAQ page.",
       "kn.help.review": "Answers not checked for more than 6 months. Open each and make sure it is still correct; saving records a new check date.",
       "kn.help.incomplete": "Answers written in one language: visitors browsing in the other language see the original text.",
@@ -544,7 +546,8 @@ window.Knowledge = (function () {
 
   function statusTags(it) {
     return [
-      it.demo ? h("span", { class: "tag tag-pending" }, t("kn.status.pending")) : h("span", { class: "tag badge-success" }, t("kn.status.published")),
+      it.pending_review ? h("span", { class: "tag tag-pending" }, t("kn.status.imported")) :
+        it.demo ? h("span", { class: "tag tag-pending" }, t("kn.status.pending")) : h("span", { class: "tag badge-success" }, t("kn.status.published")),
       !hasEn(it) ? h("span", { class: "tag tag-warn" }, t("kn.missing.en")) : null,
       !hasAr(it) ? h("span", { class: "tag tag-warn" }, t("kn.missing.ar")) : null,
       isDue(it) ? h("span", { class: "tag tag-warn" }, t("kn.due")) : null,

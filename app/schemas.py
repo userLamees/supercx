@@ -107,9 +107,11 @@ class SupportCaseCreate(BaseModel):
     # The visitor consented to send the summary but chose not to leave contact details.
     anonymous: bool = False
     tier_id: Optional[str] = None
-    summary: Optional[str] = None
+    summary: Optional[str] = Field(default=None, max_length=2000)
     category: CaseCategory = CaseCategory.inquiry
     chat_event_id: Optional[str] = Field(default=None, max_length=64)  # the escalated chat message, if any
+    # Random id the browser makes once per request: a retry after a lost response returns the same case.
+    client_ref: Optional[str] = Field(default=None, min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
 
     @model_validator(mode="after")
     def _contact_unless_anonymous(self):

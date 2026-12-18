@@ -917,6 +917,7 @@ dialog.drawer {
   .new-chat-btn, body.chatting .new-chat-btn { display: inline-flex; width: auto; padding: 0 14px; }
   .new-chat-btn span { display: inline; }
   .nav-end .has-badge { display: none; }   /* "My requests" is in the links */
+  .nav-end .faq-btn { display: none; }     /* so is the FAQ */
   .nav-links a[data-nav="requests"] { position: relative; }
   .nav-links .dot-badge { top: var(--s-2); inset-inline-end: 6px; box-shadow: 0 0 0 2px var(--c-bg); }
 
@@ -1090,3 +1091,6 @@ a.chip, button.chip, .listen-btn { min-height: var(--tap); }
 .data-table tr.is-closed td { color: var(--c-meta); }
 .data-table tr.is-closed .tag:not(.st-closed) { opacity: .7; }
 #cd-close { margin-top: var(--s-2); gap: var(--s-1); }
+
+/* Page titles receive focus when a view opens (for keyboard and screen readers); no ring for that. */
+h1[tabindex="-1"]:focus { outline: none; }

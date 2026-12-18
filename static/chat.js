@@ -71,6 +71,7 @@ I18N.add({
     "voice.silent": "لم أسمع شيئًا. اضغط الميكروفون وتحدّث بعد ظهور «أستمع إليك».",
     "voice.failed": "تعذّر تحويل الصوت. حاول مرة أخرى أو اكتب سؤالك.",
     "voice.denied": "لم يُسمح باستخدام الميكروفون. فعّله من إعدادات المتصفح.",
+    "voice.noMic": "لم نجد ميكروفونًا متصلًا بجهازك. يمكنك كتابة سؤالك.",
     "voice.playFailed": "تعذّر تشغيل الصوت.",
     "voice.preparing": "جارٍ التحضير…",
     "sugg.fit": "أي عضوية تناسبني؟",
@@ -124,6 +125,10 @@ I18N.add({
     "state.chatFailed": "تعذّر الحصول على إجابة",
     "state.chatFailedBody": "حدث خلل مؤقت. احتفظنا بنص سؤالك، أعد المحاولة بعد قليل.",
     "state.retry": "أعد المحاولة",
+    "state.slow": "تأخر الرد",
+    "state.slowBody": "استغرقت الإجابة وقتًا أطول من المعتاد. احتفظنا بنص سؤالك، أعد المحاولة.",
+    "state.rateLimited": "أرسلت طلبات كثيرة",
+    "state.rateLimitedBody": "حاول مرة أخرى بعد {m}، أو راسل الفريق مباشرة على البريد.",
     "state.contactTeam": "تواصل مع الفريق",
     "announce.reply": "{assistant}: {text}",
 
@@ -160,6 +165,7 @@ I18N.add({
     "verify.offline": "لا يوجد اتصال. تحقق من الإنترنت ثم أعد المحاولة.",
     "verify.cell": "الخانة {n}",
     "verify.unavailable": "خدمة التحقق غير متاحة حاليًا. حاول لاحقًا، أو تواصل مع فريق الجمعية.",
+    "verify.contact": "تواصل مع الفريق",
     "verify.email": "البريد الإلكتروني",
     "verify.badEmail": "أدخل بريدًا إلكترونيًا صحيحًا.",
     "verify.codeSentEmail": "أرسلنا رمزًا إلى \u2066{to}\u2069. صالح لمدة 5 دقائق. تحقق من مجلد الرسائل غير المرغوب فيها إن لم يصلك.",
@@ -258,6 +264,7 @@ I18N.add({
     "voice.silent": "I didn't hear anything. Press the mic and speak once \u201cListening\u201d appears.",
     "voice.failed": "Couldn't transcribe the recording. Try again or type your question.",
     "voice.denied": "Microphone access was blocked. Allow it in your browser settings.",
+    "voice.noMic": "No microphone was found on this device. You can type your question.",
     "voice.playFailed": "Couldn't play the audio.",
     "voice.preparing": "Preparing…",
     "sugg.fit": "Which membership suits me?",
@@ -311,6 +318,10 @@ I18N.add({
     "state.chatFailed": "Couldn't get an answer",
     "state.chatFailedBody": "Something went wrong for a moment. We kept your question; please try again shortly.",
     "state.retry": "Try again",
+    "state.slow": "The answer is taking too long",
+    "state.slowBody": "This took longer than usual. We kept your question; please try again.",
+    "state.rateLimited": "Too many requests sent",
+    "state.rateLimitedBody": "Try again in {m}, or email the team directly.",
     "state.contactTeam": "Contact the team",
     "announce.reply": "{assistant}: {text}",
 
@@ -347,6 +358,7 @@ I18N.add({
     "verify.offline": "No connection. Check your internet and try again.",
     "verify.cell": "Digit {n}",
     "verify.unavailable": "Verification isn't available right now. Try later, or contact the association's team.",
+    "verify.contact": "Contact the team",
     "verify.email": "Email",
     "verify.badEmail": "Enter a valid email address.",
     "verify.codeSentEmail": "We sent a code to \u2066{to}\u2069. It is valid for 5 minutes. Check your spam folder if it doesn't arrive.",
@@ -586,15 +598,19 @@ function stateCard(kind, title, body, action, lang = I18N.lang) {
 function isOffline(err) { return !navigator.onLine || err instanceof TypeError; }
 
 /* ---------- Agent call ---------- */
+const CHAT_TIMEOUT_MS = 60000;  // the AI answers in seconds; past this the visitor can try again
+
 async function askAgent(text) {
   userBubble(text);
   const searching = typingRow();
   setBusy(true);
+  const timer = new AbortController();
+  const timeout = setTimeout(() => timer.abort(), CHAT_TIMEOUT_MS);
   try {
     if (!navigator.onLine) throw new TypeError("offline");
     const res = await fetch("/api/chat", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: text, history }),
+      body: JSON.stringify({ message: text, history }), signal: timer.signal,
     });
     if (!res.ok) throw new Error(String(res.status));
     const reply = await res.json();
@@ -603,12 +619,12 @@ async function askAgent(text) {
     renderReply(text, reply);
   } catch (err) {
     searching.remove();
-    const offline = isOffline(err);
-    const retry = () => { failed.remove(); input.value = ""; askAgentRetry(text); };
-    const failed = add(stateCard("error", t(offline ? "state.offline" : "state.chatFailed"),
-      t(offline ? "state.offlineBody" : "state.chatFailedBody"), retry));
+    const kind = err?.name === "AbortError" ? "slow" : isOffline(err) ? "offline" : "chatFailed";
+    const retry = () => { if (busy) return; failed.remove(); input.value = ""; askAgentRetry(text); };
+    const failed = add(stateCard("error", t(`state.${kind}`), t(`state.${kind}Body`), retry));
     input.value = text; // keep the question
   } finally {
+    clearTimeout(timeout);
     setBusy(false);
   }
 }
@@ -719,6 +735,18 @@ function tierCards(decision, lang, eventId) {
     h("p", { class: "footnote" }, t("tier.pending", null, lang)));
 }
 
+/* A random id sent with a new request: if the response is lost and the visitor retries,
+   the server returns the same case instead of creating a second one. */
+function newClientRef() {
+  return (crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, "");
+}
+async function rateLimitedCard(res, lang = I18N.lang) {
+  let wait = 900;
+  try { wait = (await res.json()).detail?.retry_after || wait; } catch { /* default wait */ }
+  return stateCard("warn", t("state.rateLimited", null, lang),
+    t("state.rateLimitedBody", { m: I18N.count(Math.ceil(wait / 60), "minute") }, lang), null, lang);
+}
+
 /* Same rule as the server: replies and notifications go by email only. */
 function validContact(value) {
   return /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(value.trim());
@@ -732,6 +760,7 @@ function consentCard(question, reply, notice) {
   const tl = (k, v) => t(k, v, ui);
   const summary = redact((reply.summary || question).replace(/^\[(ar|en)\]\s*/, ""));
   const uid = Math.random().toString(36).slice(2, 8);
+  // The same id for every retry of this card while nothing in it changes: one case at most.
 
   const consentSummary = h("input", { type: "checkbox", id: `cs-${uid}` });
   const consentContact = h("input", { type: "checkbox", id: `cc-${uid}` });
@@ -747,6 +776,9 @@ function consentCard(question, reply, notice) {
   const sendButton = h("button", { class: "btn btn-primary btn-block", type: "submit" }, tl("consent.send"));
   const noButton = h("button", { class: "btn btn-text btn-block", type: "button" }, tl("consent.no"));
 
+  // An edited request is a new request: it gets its own id (the server refuses one id for two requests).
+  let clientRef = newClientRef();
+  const renewRef = () => { clientRef = newClientRef(); };
   consentContact.addEventListener("change", () => {
     contactField.hidden = !consentContact.checked;
     if (consentContact.checked) contactInput.focus();
@@ -754,7 +786,7 @@ function consentCard(question, reply, notice) {
   });
   contactInput.addEventListener("input", () => { if (!error.hidden && validContact(contactInput.value)) { error.hidden = true; contactInput.removeAttribute("aria-invalid"); } });
 
-  const wrap = h("form", { class: "escalation", dir: dirOf(ui), novalidate: true },
+  const wrap = h("form", { class: "escalation", dir: dirOf(ui), novalidate: true, oninput: renewRef, onchange: renewRef },
     h("div", { class: "card consent" },
       h("div", { class: "escalation-head" },
         h("span", { class: "state-kind" }, tl("state.kind.warn")),
@@ -791,7 +823,7 @@ function consentCard(question, reply, notice) {
     try {
       if (!navigator.onLine) throw new TypeError("offline");
       const body = { question: redact(question), language: lang, summary, tier_id: reply.tier_id || null,
-                     category: categorySelect.value, chat_event_id: reply.chat_event_id || null };
+                     category: categorySelect.value, chat_event_id: reply.chat_event_id || null, client_ref: clientRef };
       if (contact) body.contact = contact; else body.anonymous = true;
       const res = await fetch("/api/support-cases", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
@@ -802,6 +834,8 @@ function consentCard(question, reply, notice) {
         fail(tl("consent.needContact"), contactInput);
         return;
       }
+      if (res.status === 429) { status.replaceChildren(await rateLimitedCard(res, ui)); return; }
+      if (res.status === 409) renewRef();  // the id was already used for another request
       if (!res.ok) throw new Error(String(res.status));
       const data = await res.json(); // success is shown only after the server confirms
       // The conversation stays open: the confirmation replaces the form in place.
@@ -846,7 +880,10 @@ function startQuiz(text) {
   botText(t("quiz.intro"));
   history.push({ role: "user", content: text }, { role: "assistant", content: `${t("quiz.intro")}\n${t("quiz.q1")}` });
 
+  let picked = false;  // a double tap must not ask question 2 twice
   const pick = (value, isOrg) => {
+    if (picked) return;
+    picked = true;
     card.replaceWith(answeredRow(t("quiz.q1"), value));
     history.push({ role: "user", content: value });
     if (isOrg) return orgEscalation();
@@ -867,7 +904,7 @@ function quizQ2() {
       h("span", {}, label), ic("check"));
   });
   const choose = (btn, label) => {
-    if (busy) return;
+    if (busy || btn.disabled) return;
     btn.setAttribute("aria-pressed", "true");
     options.forEach((o) => { o.disabled = true; });
     quizActive = false; setPlaceholder();
@@ -965,8 +1002,8 @@ async function startRecording() {
   let stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-  } catch {
-    add(stateCard("error", t("voice.denied")));
+  } catch (err) {
+    add(stateCard("error", t(err?.name === "NotFoundError" ? "voice.noMic" : "voice.denied")));
     return;
   }
   const chunks = [];
@@ -1272,6 +1309,9 @@ const contactError = document.getElementById("contact-error");
 document.getElementById("contact-form").addEventListener("input", (e) => e.target.removeAttribute?.("aria-invalid"));
 const contactStatus = document.getElementById("contact-status");
 const contactSend = document.getElementById("contact-send");
+let contactRef = newClientRef();  // renewed after each request that goes through, and on every edit
+contactForm.addEventListener("input", () => { contactRef = newClientRef(); });
+contactForm.addEventListener("change", () => { contactRef = newClientRef(); });
 contactReply.addEventListener("change", () => {
   document.getElementById("contact-reply-field").hidden = !contactReply.checked;
   if (contactReply.checked) contactChannel.focus();
@@ -1292,12 +1332,15 @@ contactForm.addEventListener("submit", async (e) => {
   try {
     if (!navigator.onLine) throw new TypeError("offline");
     const clean = redact(message);
-    const body = { question: clean, summary: clean, language: detectLang(message), category: document.getElementById("contact-category").value };
+    const body = { question: clean, summary: clean, language: detectLang(message), category: document.getElementById("contact-category").value, client_ref: contactRef };
     if (contact) body.contact = contact; else body.anonymous = true;
     const res = await fetch("/api/support-cases", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     if (res.status === 422 && contact) { contactStatus.replaceChildren(); showError(contactError, "consent.needContact"); return; }
+    if (res.status === 429) { contactStatus.replaceChildren(await rateLimitedCard(res)); return; }
+    if (res.status === 409) contactRef = newClientRef();  // the id was already used for another request
     if (!res.ok) throw new Error(String(res.status));
     const data = await res.json();
+    contactRef = newClientRef();
     contactForm.reset(); contactStatus.replaceChildren();
     document.getElementById("contact-reply-field").hidden = true;
     // Back to the conversation, with the confirmation as its latest message.
@@ -1359,7 +1402,12 @@ function route() {
   if (name === "chat") { // back to the conversation where it left off
     window.scrollTo(0, document.body.scrollHeight);
     input.focus({ preventScroll: true });
-  } else window.scrollTo(0, 0);
+  } else {
+    window.scrollTo(0, 0);
+    // Keyboard and screen-reader users land on the new page's title, not on a hidden link.
+    const title = document.querySelector(`#${views[name]} h1`);
+    if (title) { title.tabIndex = -1; title.focus({ preventScroll: true }); }
+  }
 }
 window.addEventListener("hashchange", route);
 

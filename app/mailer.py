@@ -59,7 +59,8 @@ def _send_brevo(to: str, subject: str, body: str, html: str | None) -> None:
             reason = (response.json() or {}).get("message", "")
         except ValueError:
             reason = response.text[:200]
-        log.warning("Brevo refused the email (HTTP %s): %s", response.status_code, reason)
+        from .redact import redact  # Brevo's message can quote the visitor's address
+        log.warning("Brevo refused the email (HTTP %s): %s", response.status_code, redact(str(reason)))
     response.raise_for_status()
 
 

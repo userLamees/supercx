@@ -10,7 +10,8 @@ from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from .config import REPLY_BUSINESS_DAYS, TRACK_MAX_FAILURES_PER_CASE, TRACK_MAX_FAILURES_PER_IP
+from .config import (CASES_PER_IP, REPLY_BUSINESS_DAYS, TRACK_MAX_FAILURES_PER_CASE, TRACK_MAX_FAILURES_PER_IP,
+                     VERIFY_SENDS_PER_IP)
 from .schemas import CaseStatus
 
 RIYADH = ZoneInfo("Asia/Riyadh")
@@ -178,3 +179,74 @@ class TrackLimiter:
 
 
 limiter = TrackLimiter()
+
+
+# ---------- Per-address limits on actions that cost something (in memory) ----------
+class WindowLimit:
+    """At most `limit` actions per key in WINDOW_SECONDS. `hit` records one and returns None,
+    or returns the seconds to wait without recording it."""
+
+    def __init__(self, limit: int) -> None:
+        self.limit = limit
+        self._hits: dict[str, deque] = defaultdict(deque)
+        self._lock = threading.Lock()
+
+    def hit(self, key: str) -> int | None:
+        now = time.monotonic()
+        with self._lock:
+            q = self._hits[key]
+            while q and now - q[0] > WINDOW_SECONDS:
+                q.popleft()
+            if len(q) >= self.limit:
+                return max(1, int(WINDOW_SECONDS - (now - q[0])))
+            q.append(now)
+        return None
+
+    def reset(self) -> None:
+        with self._lock:
+            self._hits.clear()
+
+
+create_limit = WindowLimit(CASES_PER_IP)          # new requests to the team
+code_send_limit = WindowLimit(VERIFY_SENDS_PER_IP)  # verification emails, whatever the address
+
+
+# ---------- The same request sent twice (lost response, retry) creates one case ----------
+DEDUPE_SECONDS = 15 * 60
+
+
+class RecentCreates:
+    """The response for each `client_ref` the browser sent with a new request, for 15 minutes, with a
+    fingerprint of the request. A retry with the same ref gets the same case number and tracking code
+    instead of a new case. In memory: lost on restart, and not shared between app instances."""
+
+    def __init__(self) -> None:
+        self._items: dict[str, tuple[float, str, dict]] = {}
+        self._locks: dict[str, threading.Lock] = {}
+        self._lock = threading.Lock()
+
+    def lock(self, ref: str) -> threading.Lock:
+        """The lock for one ref, so two copies of a request sent at once are handled one after the other."""
+        with self._lock:
+            return self._locks.setdefault(ref, threading.Lock())
+
+    def get(self, ref: str) -> tuple[str, dict] | None:
+        now = time.monotonic()
+        with self._lock:
+            for key in [k for k, (at, _, _) in self._items.items() if now - at > DEDUPE_SECONDS]:
+                del self._items[key]
+                self._locks.pop(key, None)
+            found = self._items.get(ref)
+        return (found[1], found[2]) if found else None
+
+    def put(self, ref: str, fingerprint: str, response: dict) -> None:
+        with self._lock:
+            self._items[ref] = (time.monotonic(), fingerprint, response)
+
+    def reset(self) -> None:
+        with self._lock:
+            self._items.clear()
+            self._locks.clear()
+
+
+recent_creates = RecentCreates()

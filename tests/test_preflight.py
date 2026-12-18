@@ -8,7 +8,8 @@ def ready(monkeypatch):
     # The suite deliberately uses SQLite, regardless of its host environment.
     monkeypatch.setattr(config, "ON_REPLIT", False)
     monkeypatch.setattr(config, "OTP_SECRET", "x" * 64)
-    monkeypatch.setattr(config, "SUPPORT_TOKEN", "y" * 40)
+    monkeypatch.setattr(config, "SUPPORT_TOKEN", "")
+    monkeypatch.setattr(config, "ALLOW_SUPPORT_TOKEN", False)
     monkeypatch.setattr(config, "STAFF_ADMIN_EMAIL", "admin@example.com")
     monkeypatch.setattr(config, "STAFF_ADMIN_PASSWORD", "Cx-temporary-1")
 
@@ -21,6 +22,7 @@ def test_ready_setup_has_no_problems(monkeypatch):
 def test_each_blocking_problem_is_reported(monkeypatch):
     ready(monkeypatch)
     monkeypatch.setattr(config, "OTP_SECRET", "")
+    monkeypatch.setattr(config, "ALLOW_SUPPORT_TOKEN", True)
     monkeypatch.setattr(config, "SUPPORT_TOKEN", "short")
     monkeypatch.setattr(config, "ON_REPLIT", True)
     monkeypatch.setattr(config, "PUBLIC_BASE_URL", "")
@@ -31,9 +33,21 @@ def test_each_blocking_problem_is_reported(monkeypatch):
 
 def test_no_way_to_sign_in_is_blocking(monkeypatch):
     ready(monkeypatch)
-    for key in ("SUPPORT_TOKEN", "STAFF_ADMIN_EMAIL", "STAFF_ADMIN_PASSWORD"):
+    for key in ("STAFF_ADMIN_EMAIL", "STAFF_ADMIN_PASSWORD"):
         monkeypatch.setattr(config, key, "")
     assert any("STAFF_ADMIN_EMAIL" in p for p in preflight.problems())
+    # A team code that is set but turned off is no way in either.
+    monkeypatch.setattr(config, "SUPPORT_TOKEN", "y" * 40)
+    assert any("STAFF_ADMIN_EMAIL" in p for p in preflight.problems())
+
+
+def test_team_code_is_off_by_default(monkeypatch):
+    monkeypatch.delenv("ALLOW_SUPPORT_TOKEN", raising=False)
+    try:
+        assert importlib.reload(config).ALLOW_SUPPORT_TOKEN is False
+    finally:
+        monkeypatch.setenv("ALLOW_SUPPORT_TOKEN", "true")
+        importlib.reload(config)
 
 
 def test_report_exit_codes(client, monkeypatch, capsys):
@@ -52,7 +66,7 @@ def test_generated_secrets_are_new_and_long(capsys):
     preflight.main(["--secrets"])
     assert first != capsys.readouterr().out
     values = preflight.new_secrets()
-    assert len(values["SUPPORT_TOKEN"]) >= 40 and len(values["OTP_SECRET"]) == 64
+    assert "SUPPORT_TOKEN" not in values and len(values["OTP_SECRET"]) == 64
     from app.staff import password_problem
     assert password_problem(values["STAFF_ADMIN_PASSWORD"]) is None  # accepted as a staff password
 

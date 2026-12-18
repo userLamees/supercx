@@ -15,9 +15,7 @@ I18N.add({
     "dash.langToggle": "English",
     "dash.logout": "خروج",
     "dash.loginTitle": "دخول فريق الدعم",
-    "dash.token": "رمز فريق الدعم",
     "dash.signIn": "دخول",
-    "dash.badToken": "الرمز غير صحيح. تحقق منه وأعد المحاولة.",
     "dash.sessionEnded": "انتهت جلستك. سجّل الدخول مرة أخرى.",
     "dash.title": "لوحة الموظف",
     "dash.sub": "راجع الأسئلة المتكررة وحدّث قاعدة المعرفة.",
@@ -46,9 +44,6 @@ I18N.add({
     "dash.signingIn": "جارٍ الدخول…",
     "login.email": "البريد الإلكتروني",
     "login.password": "كلمة المرور",
-    "login.help": "نسيت كلمة المرور؟ اطلب من مدير النظام تعيين كلمة مؤقتة.",
-    "login.tokenToggle": "الدخول برمز الفريق (للإدارة)",
-    "login.tokenSubmit": "دخول بالرمز",
     "login.bad": "البريد أو كلمة المرور غير صحيحة.",
     "login.need": "اكتب بريدك وكلمة المرور.",
     "login.tooMany": "محاولات كثيرة. حاول بعد {time}.",
@@ -259,8 +254,6 @@ I18N.add({
     "modal.required": "أكمل السؤال والإجابة والمصدر قبل الاعتماد.",
     "modal.error": "تعذّر الاعتماد. أعد المحاولة.",
     "modal.done": "أُضيف السؤال إلى الأسئلة الشائعة.",
-    "dash.name": "اسمك",
-    "dash.nameHelp": "يظهر في سجل الإجراءات بجانب ما تعتمده أو تعدّله.",
     "dash.exportCsv": "تصدير ملف CSV",
     "dash.exporting": "جارٍ التصدير…",
     "dash.exported": "تم تنزيل الملف.",
@@ -345,9 +338,7 @@ I18N.add({
     "dash.langToggle": "العربية",
     "dash.logout": "Sign out",
     "dash.loginTitle": "Support team sign-in",
-    "dash.token": "Support team token",
     "dash.signIn": "Sign in",
-    "dash.badToken": "Incorrect token. Check it and try again.",
     "dash.sessionEnded": "Your session ended. Please sign in again.",
     "dash.title": "Staff dashboard",
     "dash.sub": "Review frequent questions and update the knowledge base.",
@@ -376,9 +367,6 @@ I18N.add({
     "dash.signingIn": "Signing in…",
     "login.email": "Email",
     "login.password": "Password",
-    "login.help": "Forgot your password? Ask an admin to set a temporary one.",
-    "login.tokenToggle": "Sign in with the team token (admins)",
-    "login.tokenSubmit": "Sign in with token",
     "login.bad": "Incorrect email or password.",
     "login.need": "Enter your email and password.",
     "login.tooMany": "Too many attempts. Try again in {time}.",
@@ -589,8 +577,6 @@ I18N.add({
     "modal.required": "Complete the question, answer and source before approving.",
     "modal.error": "Couldn't approve. Please try again.",
     "modal.done": "The question was added to the FAQ.",
-    "dash.name": "Your name",
-    "dash.nameHelp": "Shown in the action log next to what you approve or edit.",
     "dash.exportCsv": "Export CSV",
     "dash.exporting": "Exporting…",
     "dash.exported": "File downloaded.",
@@ -945,16 +931,11 @@ async function route() {
 }
 
 function resetSignInButtons() {
-  const a = $("auth").querySelector("button"), b = $("auth-token").querySelector("button");
+  const a = $("auth").querySelector("button");
   a.disabled = false; a.textContent = t("dash.signIn");
-  b.disabled = false; b.textContent = t("login.tokenSubmit");
 }
-// A session that ended (expired, signed out elsewhere, or a wrong token).
-let lastSignIn = "account";  // which form was used last: account | token
-function showAuthError() {
-  if (lastSignIn === "token") { $("auth-token").closest("details").open = true; formError("auth-token-error", "dash.badToken"); }
-  else formError("auth-error", "dash.sessionEnded");
-}
+// A session that ended (expired, or signed out elsewhere).
+function showAuthError() { formError("auth-error", "dash.sessionEnded"); }
 
 /* ---------- Smart alerts (idea 62) ---------- */
 const ALERT_ACTION = {
@@ -1323,8 +1304,8 @@ $("case-detail").addEventListener("close", () => { openCaseId = null; });
 
 $("filter-category").addEventListener("change", () => setHash("cases", { category: $("filter-category").value }));
 
-/* ---------- Auth: personal account, or the shared team token (admin key) ---------- */
-$("staff-name").value = staffName();
+/* ---------- Auth: personal accounts only. A team code left from an earlier version is dropped. ---------- */
+setToken("");
 $("auth").addEventListener("submit", async (e) => {
   e.preventDefault();
   $("auth-error").hidden = true;
@@ -1341,7 +1322,7 @@ $("auth").addEventListener("submit", async (e) => {
     }
     if (!res.ok) { formError("auth-error", res.status === 401 ? "login.bad" : "dash.loadError"); return; }
     const data = await res.json();
-    setToken(""); setSessionToken(data.token); me = data.user; pwOptional = false; lastSignIn = "account";
+    setToken(""); setSessionToken(data.token); me = data.user; pwOptional = false;
     $("login-password").value = "";
     route();
   } catch (err) {
@@ -1349,18 +1330,6 @@ $("auth").addEventListener("submit", async (e) => {
   } finally {
     resetSignInButtons();
   }
-});
-$("auth-token").addEventListener("submit", (e) => {
-  e.preventDefault();
-  $("auth-token-error").hidden = true;
-  const btn = $("auth-token").querySelector("button");
-  btn.disabled = true; btn.textContent = t("dash.signingIn");
-  store.set("staffName", val("staff-name"));
-  lastSignIn = "token";
-  setSessionToken(""); me = null;
-  setToken($("token").value);
-  $("token").value = "";
-  route();
 });
 $("logout").addEventListener("click", () => {
   if (sessionToken()) fetch("/api/staff/logout", { method: "POST", headers: staffHeaders() }).catch(() => {});

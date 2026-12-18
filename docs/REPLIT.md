@@ -34,7 +34,6 @@ python -m app.preflight --secrets
 | `OTP_SECRET` | من أمر `--secrets` |
 | `STAFF_ADMIN_EMAIL` | بريد أول مدير (مثل بريدك في الجمعية) |
 | `STAFF_ADMIN_PASSWORD` | من أمر `--secrets`؛ مؤقتة، تُغيَّر عند أول دخول |
-| `SUPPORT_TOKEN` | من أمر `--secrets`؛ مفتاح إدارة احتياطي |
 
 ### لتفعيل كل ربط (حين يتوفر)
 | الربط | المفاتيح |
@@ -78,4 +77,18 @@ python -m app.seed_demo
 ## 7. بعد الإطلاق
 - **نسخ احتياطي**: قبل أي تحديث يضيف ملف migration جديدًا (`migrations/versions/`)، خذ نسخة من قاعدة البيانات من أداة Database.
 - **التحديث**: ادمج في `main` على GitHub، ثم في Replit اسحب التحديث (Git ← Pull) وأعد النشر. الجداول تتحدث تلقائيًا.
-- **إيقاف رمز الفريق المشترك** بعد إنشاء حسابات الفريق: `ALLOW_SUPPORT_TOKEN=false`.
+- **الدخول بحساب شخصي فقط**: رمز الفريق المشترك متوقف افتراضيًا، ولا يوجد «نسيت كلمة المرور».
+- **إذا نُسيت كلمة مرور المدير الوحيد**: من Shell في Replit، ضع البريد وكلمة مؤقتة (10 أحرف على الأقل، أحرف مع أرقام) ثم شغّل:
+  ```bash
+  python - <<'PY'
+  from sqlmodel import Session, select
+  from app.db import engine, StaffUser
+  from app.staff import hash_password, end_all_sessions
+  EMAIL, TEMP = "admin@example.com", "Cx-temporary-123"
+  with Session(engine) as s:
+      u = s.exec(select(StaffUser).where(StaffUser.email == EMAIL)).one()
+      u.password_hash, u.must_change_password = hash_password(TEMP), True
+      end_all_sessions(s, u.id); s.add(u); s.commit()
+  print("done: sign in with the temporary password and choose a new one")
+  PY
+  ```

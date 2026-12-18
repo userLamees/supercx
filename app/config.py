@@ -83,8 +83,9 @@ STAFF_ADMIN_PASSWORD = os.getenv("STAFF_ADMIN_PASSWORD", "")
 STAFF_ADMIN_NAME = os.getenv("STAFF_ADMIN_NAME", "مدير النظام")
 STAFF_SESSION_HOURS = int(os.getenv("STAFF_SESSION_HOURS", "12"))
 STAFF_MIN_PASSWORD = int(os.getenv("STAFF_MIN_PASSWORD", "10"))
-# SUPPORT_TOKEN still works as an admin key (scripts, first setup). Set to false to allow accounts only.
-ALLOW_SUPPORT_TOKEN = os.getenv("ALLOW_SUPPORT_TOKEN", "true").lower() == "true"
+# The shared SUPPORT_TOKEN as an admin key is off: staff sign in with their own account (the first
+# admin comes from STAFF_ADMIN_EMAIL / STAFF_ADMIN_PASSWORD). Set to true only for scripts or recovery.
+ALLOW_SUPPORT_TOKEN = os.getenv("ALLOW_SUPPORT_TOKEN", "false").lower() == "true"
 
 # Member registry used after verification: demo (data/members_demo.json), file (MEMBERS_FILE),
 # or api (the association's lookup endpoint, see app/integrations/members.py for the contract).

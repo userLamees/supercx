@@ -39,9 +39,9 @@ action log and "replied by" show who really did it.
   letters with digits or symbols. Sessions are random tokens stored as hashes, expire after
   `STAFF_SESSION_HOURS` (default 12), and are revoked on sign-out or password change. Failed
   sign-ins are limited (5 per email, 20 per IP, per 15 minutes).
-- **Shared token:** `SUPPORT_TOKEN` still works as an admin key (first setup, scripts) from
-  "الدخول برمز الفريق" on the sign-in page, with the typed name in the log. Set
-  `ALLOW_SUPPORT_TOKEN=false` to allow personal accounts only.
+- **Shared token:** off by default; staff sign in with their own account only. `SUPPORT_TOKEN` works
+  as an API admin key (scripts, recovery) only with `ALLOW_SUPPORT_TOKEN=true`. The sign-in page has
+  no team-code form.
 
 | Endpoint | Access | Purpose |
 |---|---|---|
@@ -93,7 +93,7 @@ to its path. The association's real member registry is not connected yet.
 |---|---|---|
 | `DATABASE_URL` | `sqlite:///./supercx.db` | Set automatically by Replit Postgres |
 | `SUPPORT_TOKEN` | *(none)* | Shared admin key (first setup, scripts). Unset = only personal accounts work |
-| `ALLOW_SUPPORT_TOKEN` | `true` | `false` turns the shared token off |
+| `ALLOW_SUPPORT_TOKEN` | `false` | `true` turns the shared token on (scripts, recovery) |
 | `STAFF_ADMIN_EMAIL`, `STAFF_ADMIN_PASSWORD`, `STAFF_ADMIN_NAME` | *(none)*, *(none)*, `مدير النظام` | First admin, created at startup when there is no account |
 | `STAFF_SESSION_HOURS` | `12` | How long a staff sign-in lasts |
 | `STAFF_MIN_PASSWORD` | `10` | Minimum staff password length |

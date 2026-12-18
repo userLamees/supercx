@@ -26,6 +26,14 @@ _MEMBERSHIP = ("عضوي", "اشتراك", "انضم", "فئ", "member", "join",
 _GENERAL = ("رسوم", "سعر", "اسعار", "أسعار", "كم", "انواع", "أنواع", "الفرق", "قارن", "مقارن", "انضم", "تقديم",
             "اقدم", "أقدم", "تسجيل", "اشترك", "fee", "price", "cost", "how much", "type", "kind", "difference",
             "compare", "join", "apply", "sign up", "register", "option", "which")
+# Whole words that also make a membership question general ("أي عضوية تناسبني؟", "ما العضويات المتاحة؟").
+# Matched as words, not inside other words: "أي" must not match inside "الفعاليات".
+_GENERAL_WORDS = {"اي", "انسب", "تناسب", "تناسبني", "يناسبني", "مناسب", "مناسبه", "مناسبة", "متاح", "متاحه", "متاحة",
+                  "المتاح", "المتاحه", "المتاحة", "عضويات", "العضويات", "ماهي", "افضل", "احسن", "available", "suit", "suits", "best",
+                  "memberships", "options"}
+# "What is the association?": the message names the association and asks nothing more specific.
+_ASSOCIATION = ("جمعي", "association", "cxa")
+_ABOUT_WORDS = {"دور", "تعريف", "عرفني", "بالجمعيه", "بالجمعية", "نبذه", "نبذة", "هدف", "اهداف", "cx", "role", "purpose", "mission", "overview"}
 # Questions about the visitor's own record: they go to verification, never to an answer.
 _PERSONAL = ("عضويتي", "اشتراكي", "حسابي", "بياناتي", "تجديد عضويت", "my membership", "my account",
              "my subscription", "my details", "my renewal", "renew my", "my payment", "مدفوعاتي", "دفعتي")
@@ -122,6 +130,34 @@ def _words(text: str) -> set[str]:
     return words
 
 
+def _general(message: str) -> bool:
+    from .knowledge import normalize_arabic
+    if _has(message, _GENERAL):
+        return True
+    tokens = set(re.findall(r"\w+", normalize_arabic(message).lower()))
+    return bool(tokens & {normalize_arabic(w) for w in _GENERAL_WORDS})
+
+
+def _about(message: str, lang: Lang) -> ChatResponse | None:
+    """The FAQ entry that introduces the association, when the visitor just asks what it is."""
+    if not _has(message, _ASSOCIATION) or not _words(message) <= _ABOUT_WORDS:
+        return None
+    try:
+        from sqlmodel import Session, select
+        from .db import FaqItem, engine
+        with Session(engine) as session:
+            items = session.exec(select(FaqItem)).all()
+    except Exception:  # noqa: BLE001 - no database: the caller escalates
+        return None
+    for item in items:
+        question, answer = getattr(item, f"question_{lang}"), getattr(item, f"answer_{lang}")
+        if question and answer and _has(question, _ASSOCIATION) and _words(question) <= _ABOUT_WORDS:
+            title = (item.source_title_en if lang == "en" else None) or item.source_title
+            return ChatResponse(answer=answer, lang=lang, action=ChatAction.answer,
+                                sources=[Source(title=title, url=item.source_url or "")])
+    return None
+
+
 def _faq_match(message: str, lang: Lang, min_score: float = 0.6) -> ChatResponse | None:
     """The approved FAQ answer whose question shares most of the visitor's words, or None.
     The answer is the stored text itself, so nothing is invented. min_score 1.0: the same words."""
@@ -177,7 +213,9 @@ def run_rules(message: str, history: list[ChatTurn]) -> ChatResponse:
         return _recommend(tiers[TIER_AFFILIATE], lang, reason)
     if exact := _faq_match(message, lang, min_score=1.0):  # the FAQ's own question, in other words
         return exact
-    if _has(message, _MEMBERSHIP) and _has(message, _GENERAL):
+    if about := _about(message, lang):
+        return about
+    if _has(message, _MEMBERSHIP) and _general(message):
         lines = "\n".join(f"• {getattr(t.name, lang)}: {_price(t, lang)}" for t in tiers.values())
         answer = (
             f"لدى الجمعية {len(tiers)} عضويات:\n{lines}\n\nهل تهمك الفعاليات الحصرية، أو التصويت في الجمعية العمومية، أو تبحث عن الأساسيات بأقل رسوم؟"

@@ -168,3 +168,25 @@ def test_forwarded_address_read_across_several_header_lines(client, monkeypatch)
     forged = client.post("/api/support-cases", json=body,
                          headers=[("X-Forwarded-For", "10.9.9.2"), ("X-Forwarded-For", "203.0.113.7")])
     assert first.status_code == 201 and forged.status_code == 429
+
+
+def test_fallback_answers_the_welcome_screen_membership_questions(client):
+    # "أي عضوية تناسبني؟" is the first suggestion visitors see; it must not be sent to the team.
+    for message in ("أي عضوية تناسبني؟", "ما هي العضويات المتاحة؟", "وش أفضل عضوية للطلاب؟",
+                    "Which membership suits me?", "What memberships are available?"):
+        r = _chat(client, message)
+        assert r["action"] == "answer" and r["sources"], message
+    # "أي" is matched as a word: it must not turn a specific question into the price list.
+    assert _chat(client, "هل العضوية تشمل الفعاليات؟")["action"] == "escalate"
+
+
+def test_fallback_introduces_the_association_from_the_faq(client):
+    about = _chat(client, "ما دور جمعية تجربة العميل؟")["answer"]
+    for message in ("ما هي جمعية تجربة العميل؟", "عرفني بالجمعية"):
+        r = _chat(client, message)
+        assert r["action"] == "answer" and r["answer"] == about, message
+    for message in ("What is the CX association?", "What does the association do?"):
+        assert _chat(client, message)["action"] == "answer", message
+    # A specific question about the association is still not answered with the introduction.
+    for message in ("هل الجمعية ربحية؟", "هل الجمعية توفر مواقف سيارات؟"):
+        assert _chat(client, message)["action"] == "escalate", message

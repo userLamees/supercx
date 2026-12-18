@@ -11,8 +11,11 @@
   --c-gray-dark: #1B1A20;   /* start of the "Affiliate" card gradient */
   --c-gray-mid: #63616E;    /* end of the "Affiliate" card gradient */
   --c-indigo-dark: #14142B; /* end of the "Supporter" card gradient */
-  --c-chart-total: var(--c-blue);
-  --c-chart-resolved: #1E7A4D;
+  /* Chart colours, checked with the dataviz palette validator (light surface, colour-blind pairs). */
+  --c-chart-total: #5252B0;     /* all questions: a lighter step of the brand indigo, readable as a fill */
+  --c-chart-resolved: #1E7A4D;  /* answered by the assistant */
+  --c-chart-escalated: #D06A9A; /* passed to the team */
+  --c-chart-other: #D9D6E0;     /* everything else: context grey, always labelled */
   --c-gold: #E7D9BE;        /* warm detail: the "Most popular" badge (ink text 11.2:1) */
   --c-ink: #23224E;
 

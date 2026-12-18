@@ -864,7 +864,7 @@ function show(view) {
   $("login").hidden = authed;
   $("pw-panel").hidden = !pw;
   $("logout").hidden = !authed;
-  if (!authed || pw) { $("alerts").hidden = true; $("period-bar").hidden = true; }
+  if (!authed || pw) $("period-bar").hidden = true;
   VIEWS.forEach((v) => { $(`view-${v}`).hidden = !authed || pw || v !== view; });
   document.querySelectorAll("[data-view]").forEach((a) => {
     if (a.dataset.view === view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
@@ -912,7 +912,7 @@ async function route() {
     if (p.has("category")) $("filter-category").value = p.get("category");
   }
   try {
-    await Promise.all([loadAlerts(), loadCounts(), LOADERS[view]()]);
+    await Promise.all([loadCounts(), LOADERS[view]()]);
     $(stateId).hidden = view !== "overview" ? $(stateId).hidden : true;
     $(tableId).hidden = view === "overview" ? false : $(tableId).hidden;
     // #cases?case=<id>: the link in the team email opens that request.
@@ -948,17 +948,10 @@ const ALERT_ACTION = {
   high_frequency_unanswered: ["alert.action.unanswered", () => { $("kn-sort").value = "priority"; setHash("knowledge", { tab: "new" }); }],
   complaints_spike: ["alert.action.complaints", () => { setHash("cases", { category: "complaint", tab: "all" }); }],
 };
+/* The overview lists the alerts under "Needs your attention now"; after a change made from the
+   overview (a reply, a status), its numbers and list are refreshed. */
 async function loadAlerts() {
-  const box = $("alerts");
-  // Alerts belong to the overview, where follow-up starts; other pages stay focused on their task.
-  if (currentView() !== "overview") { box.hidden = true; return; }
-  const list = await api("/api/alerts");
-  box.replaceChildren(...list.map((a) => h("div", { class: "alert", role: "status" },
-    ic("triangle-alert"),
-    h("p", {}, t(`alert.${a.kind}`, { count: I18N.formatNumber(a.count), threshold: I18N.formatNumber(a.threshold) })),
-    h("button", { class: "btn btn-sm btn-text", type: "button", onclick: ALERT_ACTION[a.kind][1] }, t(ALERT_ACTION[a.kind][0])))));
-  box.hidden = list.length === 0;
-  I18N.icons();
+  if (currentView() === "overview" && isAuthed() && !needsPassword()) await LOADERS.overview();
 }
 
 /* ---------- CSV export ---------- */

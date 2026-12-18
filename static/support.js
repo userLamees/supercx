@@ -666,14 +666,8 @@ I18N.add({
 });
 
 const $ = (id) => document.getElementById(id);
-let unanswered = [];
-let page = 0;
 let tierNames = {};
 let categories = [];
-let faqItems = [];
-let current = null;   // unanswered question being converted
-let editing = null;   // FAQ item being edited (null = new)
-let deleting = null;  // FAQ item pending deletion
 
 function h(tag, props = {}, ...kids) {
   const el = document.createElement(tag);
@@ -747,8 +741,11 @@ function relative(iso) {
 const ref = (id) => `CX-${id.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
 
 /* ---------- Views ---------- */
-const VIEWS = ["overview", "cases", "unanswered", "faq", "team"];
-const PERIOD_VIEWS = ["overview", "cases", "unanswered"];
+const VIEWS = ["overview", "cases", "knowledge", "insights", "team"];
+const PERIOD_VIEWS = ["overview", "cases", "knowledge", "insights"];
+const RANGE_VIEWS = ["overview", "insights"];  // always cover a date range (no "all time")
+// Older links (#unanswered, #faq: emails, bookmarks, the overview) open the knowledge hub's matching tab.
+const OLD_VIEWS = { unanswered: "new", faq: "published" };
 function currentView() { const v = location.hash.slice(1).split("?")[0]; return VIEWS.includes(v) ? v : "overview"; }
 const hashParams = () => new URLSearchParams(location.hash.split("?")[1] || "");
 
@@ -762,8 +759,8 @@ function shiftDay(iso, days) {
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 function currentPeriod(view = currentView()) {
   const p = hashParams();
-  let kind = p.get("period") || (view === "overview" ? "7d" : "all");
-  if (kind === "all" && view === "overview") kind = "7d";  // the overview always covers a range
+  let kind = p.get("period") || (RANGE_VIEWS.includes(view) ? "7d" : "all");
+  if (kind === "all" && RANGE_VIEWS.includes(view)) kind = "7d";  // the overview and insights always cover a range
   const today = riyadhToday();
   if (kind === "today") return { kind, from: today, to: today };
   if (kind === "7d") return { kind, from: shiftDay(today, -6), to: today };
@@ -811,7 +808,7 @@ function syncPeriodBar(view) {
   bar.hidden = !isAuthed() || needsPassword() || !PERIOD_VIEWS.includes(view);
   if (bar.hidden) return;
   const p = currentPeriod(view);
-  $("period").querySelector('option[value="all"]').hidden = view === "overview";
+  $("period").querySelector('option[value="all"]').hidden = RANGE_VIEWS.includes(view);
   $("period").value = p.kind;
   $("period-custom").hidden = p.kind !== "custom";
   if (p.kind === "custom") { $("period-from").value = p.from || ""; $("period-to").value = p.to || ""; }
@@ -884,11 +881,18 @@ function show(view) {
   }
 }
 
-const STATE = { overview: ["overview-state", "overview-body"], unanswered: ["unanswered-state", "unanswered-table"],
-                cases: ["cases-state", "cases-table"], faq: ["faq-state", "faq-table"], team: ["team-state", "team-table"] };
-const LOADERS = { overview: () => Overview.load(periodQuery("overview")), unanswered: () => loadUnanswered(),
-                  cases: () => loadCases(), faq: () => loadFaq(), team: () => loadTeam() };
+const STATE = { overview: ["overview-state", "overview-body"], knowledge: ["knowledge-state", "knowledge-body"],
+                insights: ["insights-state", "insights-body"],
+                cases: ["cases-state", "cases-table"], team: ["team-state", "team-table"] };
+const LOADERS = { overview: () => Overview.load(periodQuery("overview")), knowledge: () => Knowledge.load(),
+                  insights: () => Knowledge.loadInsights(), cases: () => loadCases(), team: () => loadTeam() };
 async function route() {
+  const old = location.hash.slice(1).split("?")[0];
+  if (OLD_VIEWS[old]) {
+    const params = hashParams(); params.set("tab", OLD_VIEWS[old]);
+    location.replace(`#knowledge?${params}`);
+    return;
+  }
   let view = currentView();
   if (!isAuthed()) { show(view); syncPeriodBar(view); $("login-email").focus(); return; }
   if (!me) {
@@ -903,7 +907,6 @@ async function route() {
   syncPeriodBar(view);
   const [stateId, tableId] = STATE[view];
   $(stateId).textContent = t("dash.loading"); $(stateId).hidden = false; $(tableId).hidden = true;
-  if (view === "unanswered") $("pager").hidden = true;
   if (view === "cases") {  // filters can come from the hash (links from the overview)
     const p = hashParams();
     if (p.has("category")) $("filter-category").value = p.get("category");
@@ -942,7 +945,7 @@ function showAuthError() {
 
 /* ---------- Smart alerts (idea 62) ---------- */
 const ALERT_ACTION = {
-  high_frequency_unanswered: ["alert.action.unanswered", () => { $("sort").value = "count"; setHash("unanswered"); }],
+  high_frequency_unanswered: ["alert.action.unanswered", () => { $("kn-sort").value = "priority"; setHash("knowledge", { tab: "new" }); }],
   complaints_spike: ["alert.action.complaints", () => { setHash("cases", { category: "complaint", tab: "all" }); }],
 };
 async function loadAlerts() {
@@ -988,89 +991,11 @@ document.querySelectorAll("[data-export]").forEach((btn) => btn.addEventListener
   }
 }));
 
-/* ---------- Unanswered questions ---------- */
-async function loadUnanswered() {
-  const [rows, stats, faq] = await Promise.all([
-    api(`/api/unanswered?sort=${$("sort").value}&${periodQuery("unanswered")}`),
-    api(`/api/unanswered/stats?${periodQuery("unanswered")}`), fetch("/api/faq").then((r) => r.json()),
-  ]);
-  unanswered = rows;
-  categories = faq;
-  $("stat-pending").textContent = I18N.formatNumber(stats.pending);
-  $("stat-high").textContent = I18N.formatNumber(stats.high_frequency);
-  $("stat-high-label").title = t("dash.statHighHint", { n: stats.high_frequency_threshold });
-  $("stat-approved").textContent = I18N.formatNumber(stats.approved_answers);
-  page = Math.min(page, Math.max(0, Math.ceil(rows.length / PAGE_SIZE) - 1));
-  renderUnanswered();
-}
-
-function renderUnanswered() {
-  const start = page * PAGE_SIZE;
-  const slice = unanswered.slice(start, start + PAGE_SIZE);
-  $("unanswered-rows").replaceChildren(...slice.map((q) => h("tr", {},
-    h("td", { class: "q", dir: "auto" }, q.question),
-    h("td", { "data-label": t("dash.colCount") }, h("span", { class: "num" }, I18N.formatNumber(q.count))),
-    h("td", { "data-label": t("dash.colLast"), class: "muted" }, relative(q.last_seen)),
-    h("td", { class: "act" }, h("button", { class: "btn btn-sm btn-secondary", type: "button", onclick: () => openPromote(q) }, t("dash.convert"))))));
-  const empty = unanswered.length === 0;
-  $("unanswered-table").hidden = empty;
-  $("pager").hidden = empty;
-  $("unanswered-state").hidden = !empty;
-  $("unanswered-state").textContent = t(periodQuery("unanswered") ? "dash.emptyPeriod" : "dash.empty");
-  $("pager-text").textContent = t("dash.pager", { shown: I18N.formatNumber(slice.length), total: I18N.formatNumber(unanswered.length) });
-  $("prev").disabled = page === 0;
-  $("next").disabled = start + PAGE_SIZE >= unanswered.length;
-}
-
-$("prev").addEventListener("click", () => { page = Math.max(0, page - 1); renderUnanswered(); });
-$("next").addEventListener("click", () => { page += 1; renderUnanswered(); });
-$("sort").addEventListener("change", () => { page = 0; route(); });
-
 /* Dialog close buttons */
 document.querySelectorAll("dialog [data-close]").forEach((b) => b.addEventListener("click", () => b.closest("dialog").close()));
 const categoryOptions = (selected) => categories.map((c) => new Option(c.title[I18N.lang], c.id, false, c.id === selected));
 const val = (id) => $(id).value.trim();
 function formError(id, key, vars) { $(id).textContent = t(key, vars); $(id).hidden = false; }
-
-/* ---------- Convert to FAQ ---------- */
-function openPromote(q) {
-  current = q;
-  $("m-question").value = q.question; // the same question, editable
-  ["m-answer", "m-source", "m-question-en", "m-answer-en", "m-source-en"].forEach((id) => { $(id).value = ""; });
-  $("promote-form").querySelector("details").open = false;
-  $("m-error").hidden = true;
-  $("m-category").replaceChildren(...categoryOptions());
-  $("m-checked").textContent = t("modal.checked", { date: I18N.formatDate(new Date().toISOString().slice(0, 10)) });
-  $("promote").showModal();
-  $("m-answer").focus();
-}
-
-$("promote-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const question = val("m-question"), answer = val("m-answer"), source = val("m-source");
-  if (question.length < 3 || answer.length < 3 || source.length < 2) return formError("m-error", "modal.required");
-  const isUrl = /^https?:\/\/\S+$/i.test(source);
-  const btn = $("m-approve");
-  btn.disabled = true; btn.textContent = t("modal.approving");
-  try {
-    await api(`/api/unanswered/${current.id}/promote`, {
-      method: "POST",
-      body: JSON.stringify({ category_id: $("m-category").value, question, answer,
-                             source_title: isUrl ? new URL(source).hostname + new URL(source).pathname.replace(/\/$/, "") : source,
-                             source_url: isUrl ? source : null,
-                             question_en: val("m-question-en") || null, answer_en: val("m-answer-en") || null,
-                             source_title_en: val("m-source-en") || null }),
-    });
-    $("promote").close();
-    toast(t("modal.done"));
-    await Promise.all([currentView() === "overview" ? LOADERS.overview() : loadUnanswered(), loadAlerts()]);
-  } catch (err) {
-    if (err.message === "auth") return authFailed();
-    formError("m-error", isOffline(err) ? "modal.offline" : "modal.error");
-  } finally {
-    btn.disabled = false; btn.textContent = t("modal.approve");
-  }
-});
 
 /* ---------- Support cases ---------- */
 function statusSelect(c) {
@@ -1392,128 +1317,6 @@ $("case-detail").addEventListener("close", () => { openCaseId = null; });
 
 $("filter-category").addEventListener("change", () => setHash("cases", { category: $("filter-category").value }));
 
-/* ---------- FAQ management (idea 68) ---------- */
-async function loadFaq() {
-  const [items, faq] = await Promise.all([api("/api/staff/faq-items"), fetch("/api/faq").then((r) => r.json())]);
-  faqItems = items;
-  categories = faq;
-  const chosen = $("faq-filter").value;
-  $("faq-filter").replaceChildren(new Option(t("dash.allSections"), ""), ...categoryOptions(chosen));
-  renderFaq();
-}
-
-function lastChange(it) {
-  if (!it.last_action) return h("span", { class: "muted" }, "—");
-  const verb = t(`action.${it.last_action}`);
-  return h("span", { class: "muted" }, `${verb} ${it.last_actor || t("audit.unknown")} · ${relative(it.last_at)}`);
-}
-
-function renderFaq() {
-  const section = $("faq-filter").value;
-  const titles = Object.fromEntries(categories.map((c) => [c.id, c.title[I18N.lang]]));
-  const order = Object.fromEntries(categories.map((c, i) => [c.id, i]));
-  const q = $("faq-search").value.trim().toLowerCase();
-  const rows = faqItems.filter((it) => !section || it.category_id === section)
-    .filter((it) => !q || [it.question_ar, it.question_en, it.answer_ar, it.answer_en].some((v) => (v || "").toLowerCase().includes(q)))
-    .sort((a, b) => order[a.category_id] - order[b.category_id]);
-  $("faq-rows").replaceChildren(...rows.map((it) => {
-    const question = I18N.lang === "en" ? (it.question_en || it.question_ar) : (it.question_ar || it.question_en);
-    const only = !it.question_en ? "faq.onlyAr" : !it.question_ar ? "faq.onlyEn" : null;
-    return h("tr", {},
-      h("td", { class: "q" }, h("span", { dir: "auto" }, question),
-        h("span", { class: "case-summary tag-row" },
-          it.demo ? h("span", { class: "tag tag-pending", title: t("faq.pendingHint") }, t("faq.pending"))
-            : h("span", { class: "tag badge-success" }, t("faq.approved")),
-          only ? h("span", { class: "tag" }, t(only)) : null)),
-      h("td", { "data-label": t("modal.category") }, titles[it.category_id] || it.category_id),
-      h("td", { "data-label": t("dash.colLastChange") }, lastChange(it)),
-      h("td", { class: "act" }, h("span", { class: "row-actions" },
-        it.demo ? h("button", { class: "btn btn-sm btn-primary", type: "button", onclick: (e) => approveFaq(it, e.currentTarget) }, ic("badge-check", "icon-sm"), t("faq.approve")) : null,
-        h("button", { class: "btn btn-sm btn-secondary", type: "button", onclick: () => openFaqEdit(it) }, ic("pencil", "icon-sm"), t("dash.edit")),
-        h("button", { class: "btn btn-sm btn-danger-text", type: "button", onclick: () => openFaqDelete(it) }, ic("trash-2", "icon-sm"), t("dash.delete")))));
-  }));
-  $("faq-table").hidden = rows.length === 0;
-  $("faq-state").hidden = rows.length > 0;
-  $("faq-state").textContent = t(q ? "dash.searchEmpty" : "dash.faqEmpty");
-  I18N.icons();
-}
-$("faq-filter").addEventListener("change", renderFaq);
-
-/* Initial content becomes an approved answer once a staff member approves it (logged with their name). */
-async function approveFaq(item, btn) {
-  btn.disabled = true;
-  try {
-    await api(`/api/staff/faq-items/${encodeURIComponent(item.id)}/approve`, { method: "POST" });
-    toast(t("faq.approved.done"));
-    await loadFaq();
-  } catch (err) {
-    if (err.message === "auth") return authFailed();
-    btn.disabled = false;
-    toast(t(isOffline(err) ? "dash.offline" : "faq.approveError"));
-  }
-}
-$("faq-search").addEventListener("input", renderFaq);
-
-const FIELDS = { "f-question-ar": "question_ar", "f-answer-ar": "answer_ar", "f-question-en": "question_en",
-                 "f-answer-en": "answer_en", "f-source": "source_title", "f-source-en": "source_title_en", "f-url": "source_url" };
-function openFaqEdit(item) {
-  editing = item;
-  $("faq-edit-title").textContent = t(item ? "faqEdit.editTitle" : "faqEdit.addTitle");
-  $("f-category").replaceChildren(...categoryOptions(item?.category_id || $("faq-filter").value));
-  for (const [id, key] of Object.entries(FIELDS)) $(id).value = item?.[key] || "";
-  $("f-error").hidden = true;
-  $("faq-edit").showModal();
-  $(I18N.lang === "en" ? "f-question-en" : "f-question-ar").focus();
-}
-$("faq-add").addEventListener("click", () => openFaqEdit(null));
-
-$("faq-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const body = { category_id: $("f-category").value, demo: false };
-  for (const [id, key] of Object.entries(FIELDS)) body[key] = val(id) || null;
-  if (!(body.question_ar || body.question_en) || !(body.answer_ar || body.answer_en) || !body.source_title || body.source_title.length < 2)
-    return formError("f-error", "faqEdit.required");
-  if (body.source_url && !/^https?:\/\/\S+$/i.test(body.source_url)) return formError("f-error", "faqEdit.badUrl");
-  const btn = $("f-save");
-  btn.disabled = true; btn.textContent = t("faqEdit.saving");
-  try {
-    await api(editing ? `/api/staff/faq-items/${editing.id}` : "/api/staff/faq-items",
-              { method: editing ? "PUT" : "POST", body: JSON.stringify(body) });
-    $("faq-edit").close();
-    toast(t("faqEdit.saved"));
-    await loadFaq();
-  } catch (err) {
-    if (err.message === "auth") return authFailed();
-    formError("f-error", isOffline(err) ? "modal.offline" : "modal.error");
-  } finally {
-    btn.disabled = false; btn.textContent = t("faqEdit.save");
-  }
-});
-
-function openFaqDelete(item) {
-  deleting = item;
-  $("faq-delete-q").textContent = item.question_ar || item.question_en;
-  $("d-error").hidden = true;
-  $("faq-delete").showModal();
-  $("faq-delete").querySelector("[data-close]").focus(); // safe default: Cancel
-}
-$("faq-delete-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const btn = $("d-confirm");
-  btn.disabled = true; btn.textContent = t("faqDelete.deleting");
-  try {
-    await api(`/api/staff/faq-items/${deleting.id}`, { method: "DELETE" });
-    $("faq-delete").close();
-    toast(t("faqDelete.done"));
-    await loadFaq();
-  } catch (err) {
-    if (err.message === "auth") return authFailed();
-    formError("d-error", isOffline(err) ? "modal.offline" : "modal.error");
-  } finally {
-    btn.disabled = false; btn.textContent = t("faqDelete.confirm");
-  }
-});
-
 /* ---------- Auth: personal account, or the shared team token (admin key) ---------- */
 $("staff-name").value = staffName();
 $("auth").addEventListener("submit", async (e) => {
@@ -1670,8 +1473,10 @@ $("team-form").addEventListener("submit", async (e) => {
 });
 window.addEventListener("hashchange", route);
 document.addEventListener("langchange", () => {
+  // The knowledge editor stays open with what was typed; only its labels change language.
   if (isAuthed()) route(); else show(currentView());
+  if ($("kn-editor").open) Knowledge.relabel();
   if (openCaseId) openCase(openCaseId);
 });
-I18N.apply();
-route();
+// Start once every dashboard script (knowledge.js adds its own strings) has run.
+document.addEventListener("DOMContentLoaded", () => { I18N.apply(); route(); });

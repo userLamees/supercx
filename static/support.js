@@ -869,9 +869,14 @@ function show(view) {
     if (a.dataset.view === view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
   document.querySelectorAll("[data-admin]").forEach((el) => { el.hidden = me?.role !== "admin"; });
-  const name = me ? (me.name || staffName()) : "";
-  $("side-name").textContent = authed && name ? name : t("dash.team");
-  $("side-role").textContent = !authed || !me ? "" : me.via === "token" ? t("login.viaToken") : t(`role.${me.role}`);
+  // The signed-in person: initial, name and role; the email on hover. Hidden until someone signs in.
+  const name = (me ? me.name || staffName() : "").trim() || t("dash.team");
+  $("side-foot").hidden = !authed || !me;
+  $("side-avatar").textContent = Array.from(name)[0] || "";
+  $("side-name").textContent = name;
+  $("side-role").textContent = !me ? "" : me.via === "token" ? t("login.viaToken") : t(`role.${me.role}`);
+  $("side-role").dataset.role = me?.role || "";
+  $("side-user").title = me?.email || "";
   $("open-pw").hidden = !(authed && me?.via === "account") || pw;
   if (pw) {
     $("pw-why").textContent = t(me?.must_change_password ? "pw.required" : "pw.optional");

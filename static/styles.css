@@ -1161,32 +1161,60 @@ h1[tabindex="-1"]:focus { outline: none; }
 .ins-bar > span { display: block; height: 100%; background: var(--c-primary); border-radius: inherit; }
 .ins-compare th[scope="row"] { font-weight: 500; text-align: start; }
 
-/* Staff overview (redesign): attention list, headline tiles, journey, detailed measures */
-.ov-attention { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
-.ov-att { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); padding: var(--s-3) var(--s-4);
+/* Staff overview: status line, tasks, goals, what to improve, everything else folded */
+.ov-status { display: flex; align-items: flex-start; gap: var(--s-3); padding: var(--s-4) var(--s-5); border-radius: var(--r-card); margin-bottom: var(--s-2); }
+.ov-status > .icon { flex: none; width: 24px; height: 24px; margin-top: 2px; }
+.ov-status strong { display: block; font-size: var(--fs-title3); color: var(--c-heading); }
+.ov-status p { margin: 2px 0 0; font-size: var(--fs-sub); color: var(--c-text); }
+.ov-status-good { background: var(--c-success-soft); } .ov-status-good > .icon { color: var(--c-success); }
+.ov-status-watch { background: var(--c-warning-soft); } .ov-status-watch > .icon { color: var(--c-warning); }
+.ov-status-urgent { background: var(--c-danger-soft); } .ov-status-urgent > .icon { color: var(--c-danger); }
+
+.ov-tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.ov-task { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); padding: var(--s-3) var(--s-4);
   border: var(--bw) solid var(--c-border); border-inline-start-width: 4px; border-radius: var(--r-md); background: var(--c-bg); }
-.ov-att-danger { border-inline-start-color: var(--c-danger); }
-.ov-att-warn { border-inline-start-color: var(--c-warning); }
-.ov-att-info { border-inline-start-color: var(--c-primary); }
-.ov-att-icon { display: inline-grid; place-items: center; width: var(--s-8); height: var(--s-8); border-radius: var(--r-pill); flex: none; }
-.ov-att-danger .ov-att-icon { background: var(--c-danger-soft); color: var(--c-danger); }
-.ov-att-warn .ov-att-icon { background: var(--c-warning-soft); color: var(--c-warning); }
-.ov-att-info .ov-att-icon { background: var(--c-primary-soft); color: var(--c-link); }
-.ov-att-count { font-family: var(--font-latin); font-size: var(--fs-title3); color: var(--c-heading); font-variant-numeric: tabular-nums; }
-.ov-att-danger .ov-att-count { color: var(--c-danger); }
-.ov-att-label { flex: 1 1 12rem; font-size: var(--fs-sub); color: var(--c-text); }
+.ov-task-danger { border-inline-start-color: var(--c-danger); }
+.ov-task-warn { border-inline-start-color: var(--c-warning); }
+.ov-task-info { border-inline-start-color: var(--c-primary); }
+.ov-task-icon { display: inline-grid; place-items: center; width: var(--s-8); height: var(--s-8); border-radius: var(--r-pill); flex: none; }
+.ov-task-danger .ov-task-icon { background: var(--c-danger-soft); color: var(--c-danger); }
+.ov-task-warn .ov-task-icon { background: var(--c-warning-soft); color: var(--c-warning); }
+.ov-task-info .ov-task-icon { background: var(--c-primary-soft); color: var(--c-link); }
+.ov-task-label { flex: 1 1 12rem; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); font-size: var(--fs-sub); color: var(--c-text); }
 .ov-allclear { display: flex; align-items: center; gap: var(--s-2); margin: 0; padding: var(--s-3) var(--s-4); border-radius: var(--r-md);
   background: var(--c-success-soft); color: var(--c-text); font-size: var(--fs-sub); }
 .ov-allclear .icon { color: var(--c-success); flex: none; }
 
-.ov-tiles { display: grid; grid-template-columns: 1fr; gap: var(--s-3); }
-.ov-tile { position: relative; display: grid; gap: var(--s-2); align-content: start; padding: var(--s-4) var(--s-5);
+.ov-goals { display: grid; grid-template-columns: 1fr; gap: var(--s-3); }
+.ov-goal { display: grid; gap: var(--s-2); align-content: start; padding: var(--s-4) var(--s-5);
   border: var(--bw) solid var(--c-border); border-radius: var(--r-card); background: var(--c-bg); }
 .ov-tile-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-2); }
 .ov-tile-head .kpi-label { margin: 0; }
 .ov-tile-value { font-family: var(--font-latin); font-weight: 700; font-size: 2.25rem; line-height: 1.1; color: var(--c-heading); font-variant-numeric: tabular-nums; }
-.ov-tile .delta { font-size: var(--fs-caption); }
-.ov-tile .caption { color: var(--c-meta); }
+.ov-goalbar { position: relative; height: 8px; margin-block: var(--s-2); border-radius: var(--r-pill); background: var(--c-surface-2); }
+.ov-goalbar-fill { display: block; height: 100%; border-radius: inherit; background: var(--c-meta); }
+.ov-goal-met .ov-goalbar-fill { background: var(--c-success); }
+.ov-goal-below .ov-goalbar-fill { background: var(--c-warning); }
+.ov-goalbar-mark { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-inline-start: -1px; border-radius: 1px; background: var(--c-heading); }
+.ov-goal-state { display: inline-flex; align-items: center; gap: var(--s-1); font-size: var(--fs-footnote); font-weight: 500; color: var(--c-meta); }
+.ov-goal-met .ov-goal-state { color: var(--c-success); }
+.ov-goal-below .ov-goal-state { color: var(--c-warning); }
+.ov-goal-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); color: var(--c-meta); }
+.ov-goal .delta { font-size: var(--fs-caption); }
+.ov-empty { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-4) var(--s-5);
+  border: var(--bw) dashed var(--c-border); border-radius: var(--r-card); color: var(--c-text-2); }
+.ov-empty p { margin: 0; }
+#ov-improve .panel { display: grid; gap: var(--s-2); justify-items: start; }
+#ov-improve .ov-list { width: 100%; }
+
+.ov-all { margin-top: var(--s-6); border: var(--bw) solid var(--c-border); border-radius: var(--r-card); background: var(--c-bg); }
+.ov-all > summary { list-style: none; display: flex; align-items: center; gap: var(--s-3); padding: var(--s-4) var(--s-5); cursor: pointer; }
+.ov-all > summary::-webkit-details-marker { display: none; }
+.ov-all > summary span { display: grid; gap: 2px; }
+.ov-all > summary strong { color: var(--c-heading); }
+.ov-all-chev { transition: transform .15s ease; flex: none; }
+.ov-all[open] .ov-all-chev { transform: rotate(180deg); }
+.ov-all-body { padding: 0 var(--s-5) var(--s-5); border-top: var(--bw) solid var(--c-separator); }
 
 .ov-how { position: relative; }
 .ov-how summary { list-style: none; display: inline-grid; place-items: center; width: 28px; height: 28px; margin: -4px;
@@ -1196,18 +1224,6 @@ h1[tabindex="-1"]:focus { outline: none; }
 .ov-how p { position: absolute; z-index: 5; inset-inline-end: -4px; top: calc(100% + var(--s-1)); width: min(18rem, 70vw); margin: 0;
   padding: var(--s-3); border: var(--bw) solid var(--c-border); border-radius: var(--r-md); background: var(--c-bg);
   box-shadow: 0 6px 20px rgba(20, 20, 43, 0.12); font-size: var(--fs-caption); line-height: var(--lh); color: var(--c-text-2); font-weight: 400; }
-
-.spark-wrap { display: grid; gap: 2px; }
-.spark { width: 100%; height: 40px; overflow: visible; }
-[dir="rtl"] .spark { transform: scaleX(-1); }  /* time runs right to left, like the daily chart */
-.spark polyline { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.spark-before { stroke: var(--c-border); }
-.spark-now { stroke: var(--c-chart-total); }
-.spark-dot { fill: var(--c-chart-total); stroke: var(--c-bg); stroke-width: 2; vector-effect: non-scaling-stroke; }
-.spark-hit { fill: transparent; }
-.spark-hit:hover { fill: rgba(61, 61, 150, 0.06); }
-.ov-meter { height: 8px; margin-block: var(--s-3) var(--s-2); border-radius: var(--r-pill); background: var(--c-primary-soft); overflow: hidden; }
-.ov-meter > span { display: block; height: 100%; border-radius: inherit; background: var(--c-chart-total); }
 
 .ov-journey { display: grid; gap: var(--s-3); }
 .ov-split-title { margin: 0; font-size: var(--fs-footnote); font-weight: 700; color: var(--c-heading); }
@@ -1237,11 +1253,8 @@ h1[tabindex="-1"]:focus { outline: none; }
 .ov-section .digest-panel { margin-top: 0; }
 
 @media (min-width: 640px) {
-  .ov-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ov-goals { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ov-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ov-row { grid-template-columns: minmax(0, 1fr) auto auto; }
   .ov-row > .delta { grid-column: auto; justify-self: end; min-width: 6.5rem; justify-content: flex-end; }
-}
-@media (min-width: 1200px) {
-  .ov-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

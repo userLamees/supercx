@@ -566,9 +566,24 @@ dialog.modal::backdrop { background: var(--c-overlay); }
   .side-brand > span { font-size: var(--fs-caption); color: var(--c-meta); }
   .side nav { display: grid; gap: var(--s-1); padding-top: var(--s-4); border-top: var(--bw) solid var(--c-separator); }
   .side .tab { width: 100%; }
-  .side-foot { margin-top: auto; padding-top: var(--s-4); border-top: var(--bw) solid var(--c-separator); }
-  .side-foot strong { display: block; font-size: var(--fs-footnote); color: var(--c-heading); }
-  .side-foot span { font-size: var(--fs-caption); color: var(--c-meta); }
+  /* The signed-in person, at the bottom of the sidebar: one card with their initial, name, role
+     and the password action. */
+  .side-foot { margin-top: auto; display: grid; gap: var(--s-1); padding: var(--s-2);
+    border: var(--bw) solid var(--c-border); border-radius: var(--r-card); background: var(--c-surface); }
+  .side-foot[hidden] { display: none; }
+  .side-user { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2); min-width: 0; }
+  .side-avatar { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: var(--r-pill);
+    background: var(--c-primary-soft); color: var(--c-link); font-weight: 700; font-size: var(--fs-sub); }
+  .side-who { display: grid; gap: 2px; justify-items: start; min-width: 0; }
+  .side-who strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: var(--fs-footnote); color: var(--c-heading); }
+  .side-role { display: inline-block; padding: 1px var(--s-2); border-radius: var(--r-pill); font-size: var(--fs-caption);
+    background: var(--c-surface-2); color: var(--c-text-2); }
+  .side-role[data-role="admin"] { background: var(--c-primary-soft); color: var(--c-link); }
+  .side-action { display: flex; align-items: center; gap: var(--s-2); width: 100%; padding: var(--s-2); border: 0; border-radius: var(--r-md);
+    background: none; font: inherit; font-size: var(--fs-footnote); color: var(--c-text-2); text-align: start; cursor: pointer; }
+  .side-action:hover { background: var(--c-bg); color: var(--c-link); }
+  .side-action[hidden] { display: none; }
 
   .data-table thead { display: table-header-group; }
   .data-table tr { display: table-row; padding: 0; }
@@ -962,9 +977,6 @@ dialog.drawer {
 .detail-block > .btn { justify-self: start; }
 
 /* Staff accounts: sign-in, password, team */
-.token-login { margin-top: var(--s-2); }
-.token-login form { display: grid; gap: var(--s-3); }
-.side-pw { justify-self: start; padding-inline: 0; margin-top: var(--s-1); }
 .team-form { display: grid; gap: var(--s-3); }
 .input-row { display: flex; gap: var(--s-2); align-items: center; }
 .input-row .input { flex: 1; min-width: 0; }
@@ -975,7 +987,6 @@ dialog.drawer {
   .team-form { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .team-form .form-error, .team-form > .btn { grid-column: 1 / -1; justify-self: start; }
 }
-.side-foot { display: grid; gap: 2px; justify-items: start; }
 
 /* Empty states (My requests, FAQ search) */
 .empty-state { display: grid; justify-items: center; gap: var(--s-2); padding: var(--s-8) var(--s-5); text-align: center; border: var(--bw) dashed var(--c-border); border-radius: var(--r-card); background: var(--c-bg); }

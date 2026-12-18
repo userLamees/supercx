@@ -175,6 +175,9 @@ class FaqItem(SQLModel, table=True):
     checked_at: date
     demo: bool = True                          # not yet approved by the association
     unanswered_id: Optional[str] = None        # set when promoted from an unanswered question
+    # Imported from Excel and not yet reviewed: kept out of the assistant's answers and the public
+    # FAQ until a staff member approves it (app/sheets.py).
+    pending_review: bool = False
 
 
 class OtpChallenge(SQLModel, table=True):

@@ -166,7 +166,7 @@ def _documents(item: FaqItem) -> list[tuple[str, Document]]:
 def sync_faq_index(session: Session, store=None) -> dict:
     """Makes the Chroma index match the faq_items table. Returns counts for logging."""
     store = store or get_store()
-    wanted = {doc_id: doc for item in session.exec(select(FaqItem)).all()
+    wanted = {doc_id: doc for item in session.exec(select(FaqItem).where(FaqItem.pending_review == False)).all()  # noqa: E712
               for doc_id, doc in _documents(item)}
 
     existing = store.get(include=["metadatas"])

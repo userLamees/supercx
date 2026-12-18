@@ -108,6 +108,10 @@ CASE_EMAIL_TO = os.getenv("CASE_EMAIL_TO", "").strip()
 OVERDUE_DIGEST = os.getenv("OVERDUE_DIGEST", "true").lower() == "true"
 OVERDUE_DIGEST_HOUR = int(os.getenv("OVERDUE_DIGEST_HOUR", "8"))
 TEAM_ALERT_EMAIL = os.getenv("TEAM_ALERT_EMAIL", "").strip()
+# While a request waits (app/followup.py): "received" and "late" emails to the visitor, and the
+# admins' email about requests still unanswered this many business days after the due date (0 = off).
+FOLLOW_UP_EMAILS = os.getenv("FOLLOW_UP_EMAILS", "true").lower() == "true"
+ESCALATE_AFTER_DAYS = int(os.getenv("ESCALATE_AFTER_DAYS", "2"))
 
 # AI agent settings
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")

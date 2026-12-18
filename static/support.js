@@ -235,6 +235,8 @@ I18N.add({
     "notify.e.unsupported_contact": "وسيلة التواصل ليست بريدًا إلكترونيًا، والإشعارات تُرسل بالبريد فقط.",
     "notify.preview": "نص الرسالة",
     "notify.update": "تحديث",
+    "notify.k.received": "تأكيد الاستلام",
+    "notify.k.late": "اعتذار عن التأخر",
     "notify.resend": "إعادة الإرسال",
     "notify.resent": "أُعيد إرسال الإشعار.",
     "notify.resendError": "تعذّر إعادة الإرسال. حاول مرة أخرى.",
@@ -254,7 +256,59 @@ I18N.add({
     "modal.required": "أكمل السؤال والإجابة والمصدر قبل الاعتماد.",
     "modal.error": "تعذّر الاعتماد. أعد المحاولة.",
     "modal.done": "أُضيف السؤال إلى الأسئلة الشائعة.",
-    "dash.exportCsv": "تصدير ملف CSV",
+    "xl.export": "تصدير Excel",
+    "xl.exportTitle": "تصدير تقرير Excel",
+    "xl.exportBody": "ملف واحد فيه أربع أوراق: الملخص، والطلبات (المتأخرة ملوّنة)، والأسئلة بلا إجابة، وقاعدة المعرفة.",
+    "xl.period": "الفترة",
+    "xl.allTime": "كل الوقت",
+    "xl.contact": "أضف بيانات التواصل",
+    "xl.contactHelp": "بيانات شخصية: احفظ الملف في مكان آمن. يُسجَّل التصدير في سجل الإجراءات.",
+    "xl.download": "تنزيل الملف",
+    "xl.import": "استيراد من Excel",
+    "xl.importTitle": "استيراد أسئلة من Excel",
+    "xl.importBody": "نزّل القالب، املأه، ثم ارفعه. ننظّف الملف ونعرض لك النتيجة قبل حفظ أي شيء.",
+    "xl.template": "تنزيل القالب",
+    "xl.templateHelp": "أو استخدم ورقة «قاعدة المعرفة» من ملف مصدَّر لتعديل أسئلة موجودة.",
+    "xl.pick": "اختر ملف Excel",
+    "xl.reading": "نقرأ الملف وننظّفه…",
+    "xl.saving": "جارٍ الحفظ…",
+    "xl.again": "اختيار ملف آخر",
+    "xl.skippedTitle": "لن تُحفظ هذه الصفوف",
+    "xl.report": "تنزيل تقرير الصفوف",
+    "xl.row": "الصف",
+    "xl.question": "السؤال",
+    "xl.reason": "السبب",
+    "xl.reviewNote": "الأسئلة الجديدة تُحفظ في «بانتظار الاعتماد»، ولا يجيب منها {assistant} حتى تعتمدها.",
+    "xl.c.new": "{n} سؤال جديد: يُحفظ بانتظار الاعتماد",
+    "xl.c.update": "{n} تحديث لأسئلة موجودة",
+    "xl.c.unchanged": "{n} بلا تغيير",
+    "xl.c.skipped": "{n} مكرر أو موجود مسبقًا: يُتجاهل",
+    "xl.c.error": "{n} فيه مشكلة: يُتجاهل (السبب في الجدول)",
+    "xl.c.cleaned": "{n} نُظّف تلقائيًا (مسافات، اسم التصنيف، الرابط)",
+    "xl.c.empty": "{n} صف فارغ حُذف",
+    "xl.save": "حفظ {n}",
+    "xl.nothing": "لا يوجد ما يُحفظ في هذا الملف.",
+    "xl.saved": "حُفظ: {created} جديد، {updated} تحديث.",
+    "xl.more": "و{n} صفوف أخرى في التقرير.",
+    "xl.e.empty_file": "الملف فارغ.",
+    "xl.e.too_big": "الملف أكبر من 5 ميجابايت.",
+    "xl.e.not_excel": "هذا ليس ملف Excel (.xlsx). احفظه بصيغة Excel وأعد المحاولة.",
+    "xl.e.no_columns": "لم نجد أعمدة السؤال والمصدر. استخدم القالب أو ورقة «قاعدة المعرفة» من ملف مصدَّر.",
+    "xl.e.too_many_rows": "الملف فيه أكثر من 2000 صف. قسّمه إلى ملفات أصغر.",
+    "xl.i.formula": "فيه معادلة: اكتب النص فقط",
+    "xl.i.category_missing": "التصنيف فارغ",
+    "xl.i.category_unknown": "التصنيف غير موجود: اختره من القائمة",
+    "xl.i.no_question": "لا يوجد سؤال",
+    "xl.i.no_answer": "لا توجد إجابة",
+    "xl.i.no_source": "المصدر مطلوب",
+    "xl.i.bad_link": "الرابط ليس عنوان موقع",
+    "xl.i.too_long": "النص أطول من المسموح",
+    "xl.i.unknown_id": "المعرّف غير موجود: احذفه ليُضاف سؤالًا جديدًا",
+    "xl.i.duplicate": "مكرر في الملف (الصف {n})",
+    "xl.i.exists": "موجود في قاعدة المعرفة: «{q}»",
+    "closed.self_service": "أغلقه صاحبه: وجد الإجابة وهو ينتظر",
+    "action.faq.import": "استورد من Excel",
+    "action.export.workbook": "صدّر تقرير Excel",
     "dash.exporting": "جارٍ التصدير…",
     "dash.exported": "تم تنزيل الملف.",
     "dash.exportError": "تعذّر التصدير. أعد المحاولة.",
@@ -558,6 +612,8 @@ I18N.add({
     "notify.e.unsupported_contact": "The contact isn't an email address; notifications go by email only.",
     "notify.preview": "Message text",
     "notify.update": "Update",
+    "notify.k.received": "Received",
+    "notify.k.late": "Sorry for the delay",
     "notify.resend": "Send again",
     "notify.resent": "Notification sent again.",
     "notify.resendError": "Couldn't send it again. Please try again.",
@@ -577,7 +633,59 @@ I18N.add({
     "modal.required": "Complete the question, answer and source before approving.",
     "modal.error": "Couldn't approve. Please try again.",
     "modal.done": "The question was added to the FAQ.",
-    "dash.exportCsv": "Export CSV",
+    "xl.export": "Export Excel",
+    "xl.exportTitle": "Export an Excel report",
+    "xl.exportBody": "One file with four sheets: summary, requests (overdue ones shaded), unanswered questions and the knowledge base.",
+    "xl.period": "Period",
+    "xl.allTime": "All time",
+    "xl.contact": "Include contact details",
+    "xl.contactHelp": "Personal data: keep the file somewhere safe. The export is recorded in the action log.",
+    "xl.download": "Download",
+    "xl.import": "Import from Excel",
+    "xl.importTitle": "Import questions from Excel",
+    "xl.importBody": "Download the template, fill it in, then upload it. We clean the file and show you the result before saving anything.",
+    "xl.template": "Download the template",
+    "xl.templateHelp": "Or use the Knowledge base sheet from an export to edit existing questions.",
+    "xl.pick": "Choose an Excel file",
+    "xl.reading": "Reading and cleaning the file…",
+    "xl.saving": "Saving…",
+    "xl.again": "Choose another file",
+    "xl.skippedTitle": "These rows won't be saved",
+    "xl.report": "Download the row report",
+    "xl.row": "Row",
+    "xl.question": "Question",
+    "xl.reason": "Reason",
+    "xl.reviewNote": "New questions are saved under Awaiting approval; {assistant} doesn't answer from them until you approve them.",
+    "xl.c.new": "{n} new: saved awaiting approval",
+    "xl.c.update": "{n} updates to existing questions",
+    "xl.c.unchanged": "{n} unchanged",
+    "xl.c.skipped": "{n} duplicates or already there: skipped",
+    "xl.c.error": "{n} with a problem: skipped (reason in the table)",
+    "xl.c.cleaned": "{n} cleaned automatically (spaces, category name, link)",
+    "xl.c.empty": "{n} empty rows removed",
+    "xl.save": "Save {n}",
+    "xl.nothing": "Nothing to save in this file.",
+    "xl.saved": "Saved: {created} new, {updated} updated.",
+    "xl.more": "And {n} more rows in the report.",
+    "xl.e.empty_file": "The file is empty.",
+    "xl.e.too_big": "The file is larger than 5 MB.",
+    "xl.e.not_excel": "This isn't an Excel file (.xlsx). Save it as Excel and try again.",
+    "xl.e.no_columns": "We couldn't find the question and source columns. Use the template or the Knowledge base sheet from an export.",
+    "xl.e.too_many_rows": "The file has more than 2,000 rows. Split it into smaller files.",
+    "xl.i.formula": "Has a formula: write text only",
+    "xl.i.category_missing": "No category",
+    "xl.i.category_unknown": "Unknown category: pick one from the list",
+    "xl.i.no_question": "No question",
+    "xl.i.no_answer": "No answer",
+    "xl.i.no_source": "Source is required",
+    "xl.i.bad_link": "The link isn't a web address",
+    "xl.i.too_long": "Text is too long",
+    "xl.i.unknown_id": "Unknown ID: delete it to add the row as a new question",
+    "xl.i.duplicate": "Repeated in the file (row {n})",
+    "xl.i.exists": "Already in the knowledge base: “{q}”",
+    "closed.self_service": "Closed by the requester: found the answer while waiting",
+    "action.faq.import": "Imported from Excel",
+    "action.export.workbook": "Exported an Excel report",
     "dash.exporting": "Exporting…",
     "dash.exported": "File downloaded.",
     "dash.exportError": "Couldn't export. Please try again.",
@@ -953,35 +1061,139 @@ async function loadAlerts() {
   if (currentView() === "overview" && isAuthed() && !needsPassword()) await LOADERS.overview();
 }
 
-/* ---------- CSV export ---------- */
-document.querySelectorAll("[data-export]").forEach((btn) => btn.addEventListener("click", async () => {
-  const kind = btn.dataset.export;
-  const label = btn.querySelector("span");
-  btn.disabled = true; label.textContent = t("dash.exporting");
+/* ---------- Excel: export one workbook (the period on screen), import the knowledge base ---------- */
+async function download(path, fallback) {
+  const res = await fetch(path, { headers: staffHeaders() });
+  if (res.status === 401) { authFailed(); throw new Error("auth"); }
+  if (!res.ok) throw new Error(String(res.status));
+  const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") || "")?.[1] || fallback;
+  saveBlob(await res.blob(), name);
+}
+function saveBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = h("a", { href: url, download: name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+let exportView = "cases";
+document.querySelectorAll("[data-export]").forEach((btn) => btn.addEventListener("click", () => {
+  exportView = btn.dataset.export;
+  const p = currentPeriod(exportView);
+  $("xe-period").textContent = p.from ? ($("period-range").textContent.trim() || `${p.from} – ${p.to}`) : t("xl.allTime");
+  $("xe-contact").checked = false; $("xe-error").hidden = true;
+  $("xl-export").showModal();
+}));
+$("xe-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = $("xe-go"), label = btn.querySelector("span");
+  btn.disabled = true; label.textContent = t("dash.exporting"); $("xe-error").hidden = true;
   try {
     if (!navigator.onLine) throw new TypeError("offline");
-    const path = kind === "cases" ? "/api/support-cases/export.csv" : "/api/unanswered/export.csv";
-    const params = new URLSearchParams(periodQuery(kind));  // the export follows the filters on screen
+    const params = new URLSearchParams(periodQuery(exportView));
     params.set("lang", I18N.lang);
-    if (kind === "cases") {
-      for (const st of TABS[currentTab()].statuses || []) params.append("case_status", st);
-      if ($("filter-category").value) params.set("category", $("filter-category").value);
-    }
-    const res = await fetch(`${path}?${params}`, { headers: staffHeaders() });
-    if (res.status === 401) return authFailed();
-    if (!res.ok) throw new Error(String(res.status));
-    const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") || "")?.[1] || `supercx-${kind}.csv`;
-    const url = URL.createObjectURL(await res.blob());
-    const a = h("a", { href: url, download: name });
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if ($("xe-contact").checked) params.set("contact", "true");
+    await download(`/api/staff/export.xlsx?${params}`, "supercx-report.xlsx");
+    $("xl-export").close();
     toast(t("dash.exported"));
   } catch (err) {
-    toast(t(isOffline(err) ? "dash.offline" : "dash.exportError"));
+    if (err.message !== "auth") formError("xe-error", isOffline(err) ? "dash.offline" : "dash.exportError");
   } finally {
-    btn.disabled = false; label.textContent = t("dash.exportCsv");
+    btn.disabled = false; label.textContent = t("xl.download");
   }
-}));
+});
+
+const importer = { file: null, preview: null };
+function importReset() {
+  importer.file = null; importer.preview = null;
+  $("xi-file").value = "";
+  $("xi-start").hidden = false; $("xi-preview").hidden = true; $("xi-state").hidden = true; $("xi-error").hidden = true;
+  $("xi-save").hidden = true; $("xi-again").hidden = true;
+  $("xi-close").textContent = t("modal.cancel");
+}
+$("kn-import").addEventListener("click", () => { importReset(); $("xl-import").showModal(); });
+$("xi-again").addEventListener("click", importReset);
+$("xi-template").addEventListener("click", async () => {
+  try { await download(`/api/staff/faq-items/template.xlsx?lang=${I18N.lang}`, "supercx-knowledge-template.xlsx"); }
+  catch (err) { if (err.message !== "auth") formError("xi-error", isOffline(err) ? "dash.offline" : "dash.exportError"); }
+});
+async function sendImport(apply) {
+  if (!navigator.onLine) throw new TypeError("offline");
+  const res = await fetch(`/api/staff/faq-items/import?apply=${apply}`, {
+    method: "POST", body: importer.file, headers: { ...staffHeaders(), "Content-Type": "application/octet-stream" } });
+  if (res.status === 401) { authFailed(); throw new Error("auth"); }
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 422 && data.detail?.code) { const e = new Error("file"); e.code = data.detail.code; throw e; }
+  if (!res.ok) throw new Error(String(res.status));
+  return data;
+}
+function importReason(r) {
+  if (r.action === "duplicate") return t("xl.i.duplicate", { n: I18N.formatNumber(Number(r.existing)) });
+  if (r.action === "exists") return t("xl.i.exists", { q: r.existing || "" });
+  return r.issues.map((code) => t(code.startsWith("too_long") ? "xl.i.too_long" : `xl.i.${code}`)).join(" · ");
+}
+function renderImport(out) {
+  const c = out.counts;
+  const line = (icon, key, n, cls = "") => n ? h("li", { class: cls }, ic(icon, "icon-sm"), t(key, { n: I18N.formatNumber(n) })) : null;
+  $("xi-counts").replaceChildren(...[
+    line("circle-plus", "xl.c.new", c.new, "xi-good"),
+    line("refresh-cw", "xl.c.update", c.update, "xi-good"),
+    line("equal", "xl.c.unchanged", c.unchanged),
+    line("copy", "xl.c.skipped", c.duplicate + c.exists),
+    line("circle-alert", "xl.c.error", c.error, "xi-bad"),
+    line("sparkles", "xl.c.cleaned", c.cleaned),
+    line("eraser", "xl.c.empty", c.empty),
+  ].filter(Boolean));
+  const skipped = out.rows.filter((r) => ["duplicate", "exists", "error"].includes(r.action));
+  $("xi-issues-wrap").hidden = !skipped.length;
+  const SHOW = 50;
+  $("xi-rows").replaceChildren(...skipped.slice(0, SHOW).map((r) => h("tr", { class: r.action === "error" ? "xi-err" : "" },
+    h("td", {}, I18N.formatNumber(r.row)), h("td", { dir: "auto" }, r.question || "—"), h("td", {}, importReason(r)))),
+    ...(skipped.length > SHOW ? [h("tr", {}, h("td", { colspan: "3", class: "muted" }, t("xl.more", { n: I18N.formatNumber(skipped.length - SHOW) })))] : []));
+  const n = c.new + c.update;
+  $("xi-note").hidden = !c.new;
+  $("xi-save").hidden = false; $("xi-save").disabled = !n;
+  $("xi-save").textContent = n ? t("xl.save", { n: I18N.formatNumber(n) }) : t("xl.nothing");
+  $("xi-again").hidden = false;
+  $("xi-start").hidden = true; $("xi-preview").hidden = false;
+  I18N.icons();
+}
+$("xi-file").addEventListener("change", async () => {
+  importer.file = $("xi-file").files[0] || null;
+  if (!importer.file) return;
+  $("xi-error").hidden = true; $("xi-state").textContent = t("xl.reading"); $("xi-state").hidden = false;
+  try {
+    importer.preview = await sendImport(false);
+    renderImport(importer.preview);
+  } catch (err) {
+    if (err.message === "auth") return;
+    formError("xi-error", err.code ? `xl.e.${err.code}` : isOffline(err) ? "dash.offline" : "dash.loadError");
+    $("xi-file").value = "";
+  } finally {
+    $("xi-state").hidden = true;
+  }
+});
+$("xi-report").addEventListener("click", () => {
+  const rows = importer.preview.rows.filter((r) => ["duplicate", "exists", "error"].includes(r.action));
+  const cell = (v) => `"${String(v ?? "").replace(/"/g, '""').replace(/^([=+\-@])/, "'$1")}"`;
+  const csv = [[t("xl.row"), t("xl.question"), t("xl.reason")], ...rows.map((r) => [r.row, r.question, importReason(r)])]
+    .map((r) => r.map(cell).join(",")).join("\r\n");
+  saveBlob(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }), "supercx-import-report.csv");
+});
+$("xi-save").addEventListener("click", async () => {
+  const btn = $("xi-save");
+  btn.disabled = true; btn.textContent = t("xl.saving");
+  try {
+    const out = await sendImport(true);
+    $("xl-import").close();
+    toast(t("xl.saved", { created: I18N.formatNumber(out.saved.created), updated: I18N.formatNumber(out.saved.updated) }));
+    if (out.saved.created) setHash("knowledge", { tab: "pending" });
+    else if (window.Knowledge) await Knowledge.load();
+  } catch (err) {
+    if (err.message === "auth") return;
+    formError("xi-error", err.code ? `xl.e.${err.code}` : isOffline(err) ? "dash.offline" : "dash.loadError");
+    btn.disabled = false; btn.textContent = t("xl.save", { n: I18N.formatNumber(importer.preview.counts.new + importer.preview.counts.update) });
+  }
+});
 
 /* Dialog close buttons */
 document.querySelectorAll("dialog [data-close]").forEach((b) => b.addEventListener("click", () => b.closest("dialog").close()));
@@ -1199,7 +1411,8 @@ function notificationBlock(c) {
         // Older rows may name a channel that no longer exists: shown as stored.
         n.channel === "email" ? t("notify.email") : n.channel === "none" ? t("notify.s.skipped") : n.channel,
         n.recipient ? h("span", { class: "muted", dir: "ltr" }, n.recipient) : null,
-        n.kind === "case.reply_update" ? h("span", { class: "muted" }, `· ${t("notify.update")}`) : null),
+        n.kind === "case.reply_update" ? h("span", { class: "muted" }, `· ${t("notify.update")}`) :
+          n.kind === "case.received" || n.kind === "case.late" ? h("span", { class: "muted" }, `· ${t(`notify.k.${n.kind.slice(5)}`)}`) : null),
       h("span", { class: `tag ${NOTE_TAG[n.status] || ""}` }, t(`notify.s.${n.status}`))),
     h("span", { class: "caption" }, relative(n.sent_at || n.created_at),
       n.attempts > 1 ? ` · ${t("notify.attempts", { n: n.attempts })}` : ""),

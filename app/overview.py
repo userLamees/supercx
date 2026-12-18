@@ -133,7 +133,7 @@ def _team(session: Session, p: Period) -> dict:
     """How the team handled requests in the period (app/lifecycle.py records how each one ended)."""
     closed_rows = session.exec(select(SupportCase.id, SupportCase.closed_reason)
                                .where(SupportCase.closed_at.is_not(None), *p.where(SupportCase.closed_at))).all()
-    closed_by = {reason: 0 for reason in ("helpful", "auto", "staff", "legacy")}
+    closed_by = {reason: 0 for reason in ("helpful", "auto", "staff", "legacy", "self_service")}
     for _, reason in closed_rows:
         closed_by[reason or "legacy"] = closed_by.get(reason or "legacy", 0) + 1
     helpful_ids = [cid for cid, reason in closed_rows if reason == "helpful"]

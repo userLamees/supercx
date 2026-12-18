@@ -69,6 +69,13 @@ window.Requests = (function () {
       "req.closedBy.auto": "أُغلق تلقائيًا · {date}",
       "req.closedBy.staff": "أغلقه الفريق · {date}",
       "req.closedBy.legacy": "مغلق · {date}",
+      "req.closedBy.self_service": "أُغلق: وجدت إجابتك · {date}",
+      "req.late.title": "تأخرنا عليك، ونعتذر",
+      "req.late.body": "طلبك ما زال عند الفريق. وأنت تنتظر، هذه إجابات معتمدة قريبة من سؤالك:",
+      "req.late.none": "طلبك ما زال عند الفريق، ولم نجد إجابة معتمدة قريبة من سؤالك. إن كان عندك تفاصيل تساعدهم، أضفها لطلبك.",
+      "req.late.source": "المصدر:",
+      "req.late.yes": "هذا أجاب سؤالي، أغلق الطلب",
+      "req.late.closed": "سعدنا أنك وجدت إجابتك! أغلقنا الطلب، وتجده في «طلبات مغلقة» إن احتجته.",
       "req.followUp.reopen": "عندي متابعة",
       "req.followUp.more": "أضف تفاصيل لطلبك",
       "req.yourRequest": "طلبك",
@@ -165,6 +172,13 @@ window.Requests = (function () {
       "req.closedBy.auto": "Closed automatically · {date}",
       "req.closedBy.staff": "Closed by the team · {date}",
       "req.closedBy.legacy": "Closed · {date}",
+      "req.closedBy.self_service": "Closed: you found your answer · {date}",
+      "req.late.title": "Sorry for the wait",
+      "req.late.body": "Your request is still with the team. While you wait, here are approved answers close to your question:",
+      "req.late.none": "Your request is still with the team, and we found no approved answer close to your question. If you have details that would help them, add them to your request.",
+      "req.late.source": "Source:",
+      "req.late.yes": "This answered my question, close the request",
+      "req.late.closed": "Glad you found your answer! We closed the request; you'll find it under “Closed requests” if you need it.",
       "req.followUp.reopen": "I have a follow-up",
       "req.followUp.more": "Add details to your request",
       "req.yourRequest": "Your request",
@@ -380,6 +394,7 @@ window.Requests = (function () {
     const body = h("div", { class: "request-body", id: bodyId, hidden: !state.expanded },
       ...[...thread(r, l),
         r.reply && !lastMine && !closed ? rating(it, r, redraw) : null,
+        late(it, r, redraw),
         state.rateMsg && closed ? h("p", { class: "help", role: "status" }, t(state.rateMsg)) : null,
         r.can_follow_up ? followUp(it, redraw, closed ? "reopen" : r.reply ? "add" : "more") : null,
         remove].filter(Boolean));
@@ -407,6 +422,47 @@ window.Requests = (function () {
   // UI state that survives a redraw of one card (not stored).
   const ui = {};
   const note = (ref) => (ui[ref] ||= {});
+
+  /* The reply is late: an apology, and approved answers close to the question (loaded once per
+     card). If one answers it, the visitor closes the request themselves. */
+  function late(it, r, redraw) {
+    const waiting = r.status === "new" || r.status === "in_progress";
+    if (!waiting || !r.due_at || new Date(r.due_at) > new Date()) return null;
+    const state = note(it.ref);
+    if (state.suggestions === undefined) {
+      state.suggestions = null;  // loading
+      post("/api/track/suggestions", it).then((res) => { state.suggestions = res.data?.items || []; redraw(); })
+        .catch(() => { state.suggestions = []; redraw(); });
+      return null;
+    }
+    if (state.suggestions === null) return null;
+    const close = async (btn) => {
+      if (state.busy) return;
+      state.busy = true; btn.disabled = true;
+      let result;
+      try { result = await post("/api/track/resolve", it); } catch (e) { result = { error: isOffline(e) ? "offline" : "failed" }; }
+      state.busy = false;
+      if (result.data) {
+        cache[it.ref] = result.data;
+        state.rateMsg = "req.late.closed";
+        setTimeout(() => { state.rateMsg = null; state.expanded = false; render(false); }, 3500);
+      } else { state.lateMsg = result.error === "offline" ? "req.offline" : "req.actionFailed"; btn.disabled = false; }
+      redraw();
+    };
+    const found = state.suggestions;
+    return h("section", { class: "late-help" },
+      h("p", { class: "late-title" }, ic("clock-alert", "icon-sm"), h("strong", {}, t("req.late.title"))),
+      h("p", { class: "help" }, t(found.length ? "req.late.body" : "req.late.none")),
+      found.length ? h("ul", { class: "late-list" }, ...found.map((s) => h("li", {},
+        h("details", {},
+          h("summary", { dir: "auto" }, s.question),
+          h("p", { dir: "auto" }, s.answer),
+          h("p", { class: "caption" }, t("req.late.source"), " ",
+            s.source_url ? h("a", { href: s.source_url, target: "_blank", rel: "noopener" }, s.source_title) : s.source_title),
+          h("button", { class: "btn btn-sm btn-secondary", type: "button", onclick: (e) => close(e.currentTarget) },
+            ic("check", "icon-sm"), t("req.late.yes")))))) : null,
+      state.lateMsg ? h("p", { class: "help", role: "status" }, t(state.lateMsg)) : null);
+  }
 
   function rating(it, r, redraw) {
     const state = note(it.ref);

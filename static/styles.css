@@ -1267,3 +1267,34 @@ h1[tabindex="-1"]:focus { outline: none; }
   .ov-row { grid-template-columns: minmax(0, 1fr) auto auto; }
   .ov-row > .delta { grid-column: auto; justify-self: end; min-width: 6.5rem; justify-content: flex-end; }
 }
+
+/* Excel export and import (staff) */
+.xl-period { display: flex; align-items: center; gap: var(--s-2); margin: var(--s-3) 0; font-size: var(--fs-footnote); color: var(--c-text-2); }
+.xl-period strong { color: var(--c-heading); }
+.xl-contact { align-items: flex-start; }
+.xl-contact > span { display: grid; gap: 2px; }
+.xl-import { width: min(680px, calc(100vw - 32px)); }
+.xi-steps { display: grid; gap: var(--s-3); margin: 0; padding-inline-start: var(--s-5); }
+.xi-steps li { display: grid; gap: var(--s-1); justify-items: start; }
+.xi-pick { cursor: pointer; }
+.xi-pick:focus-within { outline: 2px solid var(--c-focus, var(--c-blue)); outline-offset: 2px; }
+.xi-counts { display: grid; gap: var(--s-2); margin: 0 0 var(--s-3); padding: 0; list-style: none; font-size: var(--fs-footnote); }
+.xi-counts li { display: flex; align-items: center; gap: var(--s-2); color: var(--c-text-2); }
+.xi-counts .xi-good { color: var(--c-success); font-weight: 700; }
+.xi-counts .xi-bad { color: var(--c-danger); font-weight: 700; }
+.xi-issues-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); margin-top: var(--s-3); }
+.xi-issues-head h3 { font-size: var(--fs-footnote); }
+.xi-table { font-size: var(--fs-caption); }
+.xi-table td:first-child { width: 56px; }
+.xi-table tr.xi-err td:last-child { color: var(--c-danger); }
+#xi-preview .table-wrap { max-height: 240px; overflow: auto; }
+
+/* My requests: the reply is late (apology and approved answers) */
+.late-help { display: grid; gap: var(--s-2); padding: var(--s-3); border-radius: var(--r-md); background: var(--c-warning-soft); }
+.late-title { display: flex; align-items: center; gap: var(--s-2); color: var(--c-warning); }
+.late-list { display: grid; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
+.late-list details { padding: var(--s-2) var(--s-3); border-radius: var(--r-md); background: var(--c-bg); border: var(--bw) solid var(--c-border); }
+.late-list summary { cursor: pointer; font-weight: 700; font-size: var(--fs-footnote); }
+.late-list details[open] { display: grid; gap: var(--s-2); }
+.late-list details > p { margin: 0; }
+.late-list .btn { justify-self: start; }

@@ -200,7 +200,7 @@ class SupportCaseOut(BaseModel):
     follow_up_pending: bool = False       # the visitor wrote after the latest reply
     first_replied_at: Optional[str] = None
     closed_at: Optional[str] = None
-    closed_reason: Optional[Literal["helpful", "auto", "staff", "legacy"]] = None
+    closed_reason: Optional[Literal["helpful", "auto", "staff", "legacy", "self_service"]] = None
 
 
 class DigestRun(BaseModel):
@@ -243,9 +243,22 @@ class TrackResponse(BaseModel):
     due_at: str
     rating: Optional[Literal["helpful", "not_helpful"]] = None
     closed_at: Optional[str] = None
-    closed_reason: Optional[Literal["helpful", "auto", "staff", "legacy"]] = None
+    closed_reason: Optional[Literal["helpful", "auto", "staff", "legacy", "self_service"]] = None
     messages: list[TrackMessage] = []     # follow-ups and earlier replies (no staff names)
     can_follow_up: bool = False           # a reply exists and the last word is the team's
+
+
+class TrackSuggestion(BaseModel):
+    """An approved FAQ entry close to the visitor's question, as written, with its source."""
+    id: str
+    question: str
+    answer: str
+    source_title: str
+    source_url: str = ""
+
+
+class TrackSuggestions(BaseModel):
+    items: list[TrackSuggestion] = []
 
 
 class TrackRate(TrackRequest):
@@ -302,6 +315,7 @@ class FaqItemAdmin(BaseModel):
     source_url: Optional[str] = None
     checked_at: str
     demo: bool
+    pending_review: bool = False        # imported from Excel, waiting for review
     last_action: Optional[str] = None
     last_actor: Optional[str] = None
     last_at: Optional[str] = None
@@ -429,7 +443,7 @@ class PreviousPeriod(BaseModel):
     register_after_recommend: Metric
     satisfaction: Metric
     closed: int = 0                 # requests closed in the period
-    closed_by: dict[str, int] = {}  # helpful | auto | staff | legacy -> count
+    closed_by: dict[str, int] = {}  # helpful | auto | staff | legacy | self_service -> count
     first_contact_resolution: Metric = Metric(numerator=0, denominator=0)  # closed by "أفادني" with no follow-up / closed (not legacy)
     on_time: Metric = Metric(numerator=0, denominator=0)       # first replies within the expected time / first replies
     reopened: Metric = Metric(numerator=0, denominator=0)      # follow-ups that reopened a closed request / closings
@@ -458,7 +472,7 @@ class Overview(BaseModel):
     awaiting_requester: int = 0    # replied, not closed yet: waiting for the visitor (now, not limited by the period)
     auto_close_days: int = 7       # config.AUTO_CLOSE_DAYS, for the explanation under "waiting for the requester"
     closed: int = 0                 # requests closed in the period
-    closed_by: dict[str, int] = {}  # helpful | auto | staff | legacy -> count
+    closed_by: dict[str, int] = {}  # helpful | auto | staff | legacy | self_service -> count
     first_contact_resolution: Metric = Metric(numerator=0, denominator=0)  # closed by "أفادني" with no follow-up / closed (not legacy)
     on_time: Metric = Metric(numerator=0, denominator=0)       # first replies within the expected time / first replies
     reopened: Metric = Metric(numerator=0, denominator=0)      # follow-ups that reopened a closed request / closings

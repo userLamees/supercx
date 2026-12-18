@@ -23,9 +23,10 @@ def problems() -> list[str]:
                      "Add Replit Postgres (it sets DATABASE_URL).")
     if not config.OTP_SECRET:
         found.append("OTP_SECRET: not set; pending verification codes are lost on every restart.")
-    if not (config.STAFF_ADMIN_EMAIL and config.STAFF_ADMIN_PASSWORD) and not config.SUPPORT_TOKEN:
-        found.append("STAFF_ADMIN_EMAIL / STAFF_ADMIN_PASSWORD (or SUPPORT_TOKEN): no way for staff to sign in.")
-    if config.SUPPORT_TOKEN and len(config.SUPPORT_TOKEN) < 24:
+    token_on = config.ALLOW_SUPPORT_TOKEN and bool(config.SUPPORT_TOKEN)
+    if not (config.STAFF_ADMIN_EMAIL and config.STAFF_ADMIN_PASSWORD) and not token_on:
+        found.append("STAFF_ADMIN_EMAIL / STAFF_ADMIN_PASSWORD: not set; the first admin can't be created.")
+    if token_on and len(config.SUPPORT_TOKEN) < 24:
         found.append("SUPPORT_TOKEN: shorter than 24 characters; use a long random value.")
     if config.ON_REPLIT and not config.TRUSTED_PROXY_HOPS:
         found.append("TRUSTED_PROXY_HOPS: not set; a visitor can fake their address to get around attempt limits. "
@@ -37,7 +38,6 @@ def problems() -> list[str]:
 
 def new_secrets() -> dict[str, str]:
     return {
-        "SUPPORT_TOKEN": secrets.token_urlsafe(32),
         "OTP_SECRET": secrets.token_hex(32),
         "CASE_WEBHOOK_SECRET": secrets.token_hex(32),
         "STAFF_ADMIN_PASSWORD": f"Cx-{secrets.token_urlsafe(12)}",

@@ -6,8 +6,8 @@
 - Roles: `admin` manages accounts and can do everything; `staff` does the daily work.
 - Every staff endpoint resolves the signed-in person on the server (`current`), so the action log
   and "replied by" show who really did it.
-- The shared SUPPORT_TOKEN still works as an admin key (first setup, scripts) unless
-  ALLOW_SUPPORT_TOKEN=false. With it, the name comes from the X-Staff-Name header, as before.
+- The shared SUPPORT_TOKEN works as an admin key only when ALLOW_SUPPORT_TOKEN=true (scripts,
+  recovery); it is off by default. With it, the name comes from the X-Staff-Name header.
 - Failed sign-ins are limited per email and per IP (in memory).
 """
 import hashlib
